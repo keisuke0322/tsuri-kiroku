@@ -1,6 +1,7 @@
 import { authenticate, json, apiError, privateHeaders } from '../../access';
 import { getDb } from '../../catches/db';
 import { getBucket, validId } from '../../catches/photos';
+import findPhotoForServingSql from '../../../sql/catches/find-photo-for-serving.sql?raw';
 
 export async function GET(
   req: Request,
@@ -12,7 +13,7 @@ export async function GET(
     if (!id) return json({ error: '写真が見つかりません。' }, 404);
     try {
       const photo = await getDb()
-        .prepare('SELECT object_key,content_type FROM catch_photos WHERE id=?')
+        .prepare(findPhotoForServingSql)
         .bind(id)
         .first<{ object_key: string; content_type: string }>();
       if (!photo) return json({ error: '写真が見つかりません。' }, 404);

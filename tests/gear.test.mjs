@@ -2,6 +2,23 @@ import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { DatabaseSync } from 'node:sqlite';
 import ts from 'typescript';
+import { readSql } from '../scripts/read-sql.mjs';
+
+const enableForeignKeysSql = readSql(
+  new URL('./sql/common/enable-foreign-keys.sql', import.meta.url),
+);
+const seedOriginalCatchSql = readSql(
+  new URL('./sql/gear/seed-original-catch.sql', import.meta.url),
+);
+const listCatchesSql = readSql(
+  new URL('./sql/common/list-catches.sql', import.meta.url),
+);
+const countCombinationsSql = readSql(
+  new URL('./sql/gear/count-combinations.sql', import.meta.url),
+);
+const foreignKeyCheckSql = readSql(
+  new URL('./sql/common/foreign-key-check.sql', import.meta.url),
+);
 
 const source = ts.transpileModule(await readFile('app/gear.ts', 'utf8'), {
   compilerOptions: {
@@ -86,22 +103,17 @@ assert.deepEqual(
 );
 
 const db = new DatabaseSync(':memory:');
-db.exec('PRAGMA foreign_keys=ON');
+db.exec(enableForeignKeysSql);
 for (const file of (await readdir('drizzle'))
   .filter((f) => f.endsWith('.sql') && f < '0010')
   .sort())
   db.exec(await readFile('drizzle/' + file, 'utf8'));
-db.exec(
-  "INSERT INTO profiles(user_id,display_name) VALUES ('owner','釣り人'); INSERT INTO catches(date,location,species,count,owner_id) VALUES ('2026-10-19','港','アジ',2,'owner')",
-);
-const before = db.prepare('SELECT * FROM catches').get();
+db.exec(seedOriginalCatchSql);
+const before = db.prepare(listCatchesSql).get();
 db.exec(await readFile('drizzle/0010_gear.sql', 'utf8'));
-assert.deepEqual(db.prepare('SELECT * FROM catches').get(), before);
-assert.equal(
-  db.prepare('SELECT COUNT(*) n FROM catch_combinations').get().n,
-  0,
-);
-assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
+assert.deepEqual(db.prepare(listCatchesSql).get(), before);
+assert.equal(db.prepare(countCombinationsSql).get().n, 0);
+assert.deepEqual(db.prepare(foreignKeyCheckSql).all(), []);
 db.close();
 console.log(
   'Gear identity, fish association and additive migration checks passed.',

@@ -14,6 +14,41 @@ import {
   cleanupSpotsQuery,
   cleanupGearQueries,
 } from '../scripts/e2e-policy.mjs';
+import { readSql } from '../scripts/read-sql.mjs';
+
+const createCatchesFixtureTableSql = readSql(
+  new URL('./sql/e2e/create-catches-fixture-table.sql', import.meta.url),
+);
+const insertCatchFixtureSql = readSql(
+  new URL('./sql/e2e/insert-catch-fixture.sql', import.meta.url),
+);
+const selectOneSql = readSql(
+  new URL('./sql/e2e/select-one.sql', import.meta.url),
+);
+const createSpotsFixtureTableSql = readSql(
+  new URL('./sql/e2e/create-spots-fixture-table.sql', import.meta.url),
+);
+const insertSpotFixtureSql = readSql(
+  new URL('./sql/e2e/insert-spot-fixture.sql', import.meta.url),
+);
+const listSpotIdsSql = readSql(
+  new URL('./sql/e2e/list-spot-ids.sql', import.meta.url),
+);
+const createGearFixtureTablesSql = readSql(
+  new URL('./sql/e2e/create-gear-fixture-tables.sql', import.meta.url),
+);
+const insertGearFixtureSql = readSql(
+  new URL('./sql/e2e/insert-gear-fixture.sql', import.meta.url),
+);
+const insertGearSetFixtureSql = readSql(
+  new URL('./sql/e2e/insert-gear-set-fixture.sql', import.meta.url),
+);
+const listGearIdsSql = readSql(
+  new URL('./sql/e2e/list-gear-ids.sql', import.meta.url),
+);
+const listGearSetIdsSql = readSql(
+  new URL('./sql/e2e/list-gear-set-ids.sql', import.meta.url),
+);
 
 const config = {
   name: 'tsuri-kiroku-staging',
@@ -44,9 +79,9 @@ test('E2E rejects production, mixed databases, missing users and SQL injection',
 });
 test('cleanup selects only this run and owner, leaving existing data intact', () => {
   const db = new DatabaseSync(':memory:');
-  db.exec('CREATE TABLE catches (id INTEGER, owner_id TEXT, memo TEXT)');
+  db.exec(createCatchesFixtureTableSql);
   const marker = createRunMarker();
-  const insert = db.prepare('INSERT INTO catches VALUES (?,?,?)');
+  const insert = db.prepare(insertCatchFixtureSql);
   insert.run(1, 'google:123', marker);
   insert.run(2, 'google:123', 'my existing catch');
   insert.run(3, 'google:456', marker);
@@ -87,7 +122,7 @@ test('D1 query mode returns parseable JSON containing actual SELECT rows', async
         '--persist-to',
         directory,
         '--command',
-        'SELECT 1 AS n',
+        selectOneSql,
         '--json',
       ],
       { quiet: true },
@@ -114,9 +149,9 @@ test('command errors do not expose captured credential-bearing output', async ()
 
 test('map cleanup deletes only generated spot names for the test owner', () => {
   const db = new DatabaseSync(':memory:');
-  db.exec('CREATE TABLE fishing_spots (id INTEGER,owner_id TEXT,name TEXT)');
+  db.exec(createSpotsFixtureTableSql);
   const marker = createRunMarker(),
-    insert = db.prepare('INSERT INTO fishing_spots VALUES (?,?,?)');
+    insert = db.prepare(insertSpotFixtureSql);
   insert.run(1, 'google:123', marker + '-map');
   insert.run(2, 'google:123', '海岸');
   insert.run(3, 'google:456', marker + '-map');
@@ -124,7 +159,7 @@ test('map cleanup deletes only generated spot names for the test owner', () => {
   db.exec(cleanupSpotsQuery('google:123', marker));
   assert.deepEqual(
     db
-      .prepare('SELECT id FROM fishing_spots ORDER BY id')
+      .prepare(listSpotIdsSql)
       .all()
       .map((x) => x.id),
     [2, 3, 4],
@@ -135,29 +170,27 @@ test('map cleanup deletes only generated spot names for the test owner', () => {
 
 test('gear cleanup leaves other owners and unmarked existing gear and sets intact', () => {
   const db = new DatabaseSync(':memory:');
-  db.exec(
-    'CREATE TABLE gear (id INTEGER,owner_id TEXT,name TEXT,memo TEXT); CREATE TABLE gear_sets(id INTEGER,owner_id TEXT,name TEXT)',
-  );
+  db.exec(createGearFixtureTablesSql);
   const marker = createRunMarker();
-  const insert = db.prepare('INSERT INTO gear VALUES (?,?,?,?)');
+  const insert = db.prepare(insertGearFixtureSql);
   insert.run(1, 'google:123', marker + '-rod', marker);
   insert.run(2, 'google:123', 'existing', 'keep');
   insert.run(3, 'google:456', marker + '-rod', marker);
-  const sets = db.prepare('INSERT INTO gear_sets VALUES (?,?,?)');
+  const sets = db.prepare(insertGearSetFixtureSql);
   sets.run(1, 'google:123', marker + '-set');
   sets.run(2, 'google:123', 'existing');
   sets.run(3, 'google:456', marker + '-set');
   for (const query of cleanupGearQueries('google:123', marker)) db.exec(query);
   assert.deepEqual(
     db
-      .prepare('SELECT id FROM gear ORDER BY id')
+      .prepare(listGearIdsSql)
       .all()
       .map((r) => r.id),
     [2, 3],
   );
   assert.deepEqual(
     db
-      .prepare('SELECT id FROM gear_sets ORDER BY id')
+      .prepare(listGearSetIdsSql)
       .all()
       .map((r) => r.id),
     [2, 3],

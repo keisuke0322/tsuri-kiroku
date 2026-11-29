@@ -2,6 +2,11 @@ import assert from 'node:assert/strict';
 import { appendFile, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { command } from './e2e-command.mjs';
+import { readSql } from './read-sql.mjs';
+
+const listAppliedMigrationsSql = readSql(
+  new URL('./sql/migrations/list-applied-migrations.sql', import.meta.url),
+);
 
 export async function verifyVersion(
   origin,
@@ -79,7 +84,7 @@ export async function captureDeployment(
       '--config',
       'wrangler.deploy.json',
       '--command',
-      'SELECT name FROM d1_migrations ORDER BY id',
+      listAppliedMigrationsSql,
       '--json',
     ],
     { quiet: true },

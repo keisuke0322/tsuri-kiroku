@@ -4,6 +4,7 @@ import { authenticate, json, apiError } from '../../access';
 import { getDb } from '../../catches/db';
 import { gearInput } from '../storage';
 import { validId } from '../../catches/photos';
+import updateGearSql from '../../../sql/gear/update-gear.sql?raw';
 
 export async function PUT(
   req: Request,
@@ -15,9 +16,7 @@ export async function PUT(
       v = gearInput(await readJson(req, vUpdateGearBody));
     if (!id) return json({ error: '道具が見つかりません。' }, 404);
     const r = await getDb()
-      .prepare(
-        'UPDATE gear SET kind=?,name=?,manufacturer=?,model=?,spec=?,memo=?,favorite=?,retired=? WHERE id=? AND owner_id=?',
-      )
+      .prepare(updateGearSql)
       .bind(
         v.kind,
         v.name,

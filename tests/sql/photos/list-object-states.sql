@@ -1,0 +1,1 @@
+SELECT state FROM photo_storage_objects

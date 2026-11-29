@@ -6,6 +6,7 @@ import {
   tokenHash,
 } from '../../../auth';
 import { getDb } from '../../catches/db';
+import deleteSessionSql from '../../../sql/auth/delete-session.sql?raw';
 
 export async function POST(req: Request) {
   try {
@@ -17,7 +18,7 @@ export async function POST(req: Request) {
     const token = readCookie(req.headers, 'session');
     if (token)
       await getDb()
-        .prepare('DELETE FROM auth_sessions WHERE token_hash=?')
+        .prepare(deleteSessionSql)
         .bind(await tokenHash(token))
         .run();
     const headers = new Headers(authHeaders);

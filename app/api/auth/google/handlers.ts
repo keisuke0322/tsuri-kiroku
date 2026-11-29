@@ -7,6 +7,8 @@ import {
   pkceChallenge,
 } from '../../../auth';
 import { getDb } from '../../catches/db';
+import createOauthTransactionSql from '../../../sql/auth/create-oauth-transaction.sql?raw';
+import deleteExpiredOauthTransactionsSql from '../../../sql/auth/delete-expired-oauth-transactions.sql?raw';
 
 export async function GET(req: Request) {
   try {
@@ -26,13 +28,9 @@ export async function GET(req: Request) {
       nonce = randomToken(),
       now = Math.floor(Date.now() / 1000);
     await getDb().batch([
+      getDb().prepare(deleteExpiredOauthTransactionsSql).bind(now),
       getDb()
-        .prepare('DELETE FROM oauth_transactions WHERE expires_at<=?')
-        .bind(now),
-      getDb()
-        .prepare(
-          'INSERT INTO oauth_transactions (state_hash,verifier,nonce,expires_at) VALUES (?,?,?,?)',
-        )
+        .prepare(createOauthTransactionSql)
         .bind(await tokenHash(state), verifier, nonce, now + 600),
     ]);
     const url = new URL('https://accounts.google.com/o/oauth2/v2/auth');

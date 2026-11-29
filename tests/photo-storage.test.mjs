@@ -16,6 +16,103 @@ import { join } from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { mkdir, writeFile } from 'node:fs/promises';
+import { readSql } from '../scripts/read-sql.mjs';
+
+const enableForeignKeysSql = readSql(
+  new URL('./sql/common/enable-foreign-keys.sql', import.meta.url),
+);
+const seedProfilesSql = readSql(
+  new URL('./sql/photos/seed-profiles.sql', import.meta.url),
+);
+const attachUploadedPhotoSql = readSql(
+  new URL('../app/sql/catches/insert-catch-photo.sql', import.meta.url),
+);
+const setUploadedFeaturedPhotoSql = readSql(
+  new URL(
+    '../app/sql/catches/set-uploaded-featured-photo.sql',
+    import.meta.url,
+  ),
+);
+const replaceDeletedFeaturedPhotoSql = readSql(
+  new URL(
+    '../app/sql/photos/replace-deleted-featured-photo.sql',
+    import.meta.url,
+  ),
+);
+const vacuumIntoSql = readSql(
+  new URL('./sql/photos/vacuum-into.sql', import.meta.url),
+);
+const insertCatchSql = readSql(
+  new URL('./sql/photos/insert-catch.sql', import.meta.url),
+);
+const insertCatchFishSql = readSql(
+  new URL('./sql/photos/insert-catch-fish.sql', import.meta.url),
+);
+const insertLegacyPhotoSql = readSql(
+  new URL('./sql/photos/insert-legacy-photo.sql', import.meta.url),
+);
+const beginSql = readSql(new URL('./sql/common/begin.sql', import.meta.url));
+const commitSql = readSql(new URL('./sql/common/commit.sql', import.meta.url));
+const rollbackSql = readSql(
+  new URL('./sql/common/rollback.sql', import.meta.url),
+);
+const readGlobalUsedBytesSql = readSql(
+  new URL('./sql/photos/read-global-used-bytes.sql', import.meta.url),
+);
+const setStorageLimitsSql = readSql(
+  new URL('./sql/photos/set-storage-limits.sql', import.meta.url),
+);
+const sumObjectBytesSql = readSql(
+  new URL('./sql/photos/sum-object-bytes.sql', import.meta.url),
+);
+const listOwnerAccountingSql = readSql(
+  new URL('./sql/photos/list-owner-accounting.sql', import.meta.url),
+);
+const sumOwnerObjectBytesSql = readSql(
+  new URL('./sql/photos/sum-owner-object-bytes.sql', import.meta.url),
+);
+const readOwnerUsedBytesSql = readSql(
+  new URL('./sql/photos/read-owner-used-bytes.sql', import.meta.url),
+);
+const readObjectSizeSql = readSql(
+  new URL('./sql/photos/read-object-size.sql', import.meta.url),
+);
+const readInventoryStateSql = readSql(
+  new URL('./sql/photos/read-inventory-state.sql', import.meta.url),
+);
+const insertOtherStoredObjectSql = readSql(
+  new URL('./sql/photos/insert-other-stored-object.sql', import.meta.url),
+);
+const countPhotosSql = readSql(
+  new URL('./sql/photos/count-photos.sql', import.meta.url),
+);
+const readFeaturedPhotoIdSql = readSql(
+  new URL('./sql/common/read-featured-photo-id.sql', import.meta.url),
+);
+const listObjectStatesSql = readSql(
+  new URL('./sql/photos/list-object-states.sql', import.meta.url),
+);
+const listPhotoKeysSql = readSql(
+  new URL('./sql/photos/list-photo-keys.sql', import.meta.url),
+);
+const ageStorageObjectsSql = readSql(
+  new URL('./sql/photos/age-storage-objects.sql', import.meta.url),
+);
+const pauseUploadsSql = readSql(
+  new URL('./sql/photos/pause-uploads.sql', import.meta.url),
+);
+const readStorageLimitsSql = readSql(
+  new URL('./sql/photos/read-storage-limits.sql', import.meta.url),
+);
+const setMinimalStorageLimitsSql = readSql(
+  new URL('./sql/photos/set-minimal-storage-limits.sql', import.meta.url),
+);
+const countRejectedObjectsSql = readSql(
+  new URL('./sql/photos/count-rejected-objects.sql', import.meta.url),
+);
+const countReservationsSql = readSql(
+  new URL('./sql/photos/count-reservations.sql', import.meta.url),
+);
 
 async function ready(storage) {
   for (let i = 0; i < 100; i++) {
@@ -40,27 +137,19 @@ const deferred = () => {
 
 async function fixture(legacy = false, pageSize = 1) {
   const sql = new DatabaseSync(':memory:');
-  sql.exec('PRAGMA foreign_keys=ON');
+  sql.exec(enableForeignKeysSql);
   const migrations = (await readdir('drizzle'))
     .filter((f) => f.endsWith('.sql'))
     .sort();
   for (const f of migrations.filter((f) => !f.startsWith('0005')))
     sql.exec(await readFile('drizzle/' + f, 'utf8'));
-  sql.exec(
-    "INSERT INTO profiles(user_id,display_name,bio) VALUES ('u1','一',''),('u2','二','');",
-  );
+  sql.exec(seedProfilesSql);
 
   function catchRow(id, owner = 'u1') {
     sql
-      .prepare(
-        'INSERT INTO catches(id,owner_id,date,location,species,count,created_at) VALUES (?,?,?,?,?,?,?)',
-      )
+      .prepare(insertCatchSql)
       .run(id, owner, '2026-10-07', '海', '魚', 1, 'now');
-    sql
-      .prepare(
-        'INSERT INTO catch_fish(catch_id,species,count,sort_order) VALUES (?,?,?,?)',
-      )
-      .run(id, '魚', 1, 0);
+    sql.prepare(insertCatchFishSql).run(id, '魚', 1, 0);
   }
 
   catchRow(1);
@@ -80,11 +169,7 @@ async function fixture(legacy = false, pageSize = 1) {
       [1, 'legacy'],
       [2, 'missing'],
     ])
-      sql
-        .prepare(
-          'INSERT INTO catch_photos(catch_id,object_key,content_type,created_at,species) VALUES (?,?,?,?,?)',
-        )
-        .run(id, key, 'image/jpeg', 'now', '魚');
+      sql.prepare(insertLegacyPhotoSql).run(id, key, 'image/jpeg', 'now', '魚');
     objects.set('legacy', jpeg);
     objects.set('orphan', new Uint8Array(7));
   }
@@ -112,11 +197,14 @@ async function fixture(legacy = false, pageSize = 1) {
           const statement = sql.prepare(query);
           if (statement.columns().length)
             return { results: statement.all(...args) };
-          if (fail.attach && query.startsWith('INSERT INTO catch_photos'))
+          if (fail.attach && query.trim() === attachUploadedPhotoSql)
             throw Error('DB insert failure');
           if (
             fail.featured &&
-            query.startsWith('UPDATE catches SET featured_photo_id=')
+            [
+              setUploadedFeaturedPhotoSql,
+              replaceDeletedFeaturedPhotoSql,
+            ].includes(query.trim())
           ) {
             fail.featured = false;
             throw Error('featured failure');
@@ -136,13 +224,13 @@ async function fixture(legacy = false, pageSize = 1) {
       return s;
     },
     async batch(statements) {
-      sql.exec('BEGIN');
+      sql.exec(beginSql);
       try {
         const results = statements.map((s) => s.execute());
-        sql.exec('COMMIT');
+        sql.exec(commitSql);
         return results;
       } catch (e) {
-        sql.exec('ROLLBACK');
+        sql.exec(rollbackSql);
         throw e;
       }
     },
@@ -238,15 +326,17 @@ async function fixture(legacy = false, pageSize = 1) {
   async function load(file) {
     if (modules.has(file)) return modules.get(file);
     const pending = (async () => {
-      const json = file.endsWith('.json') ? await readFile(file, 'utf8') : '';
-      if (file.endsWith('.json'))
+      const raw = file.endsWith('.sql?raw');
+      if (raw || file.endsWith('.json')) {
+        const contents = await readFile(raw ? file.slice(0, -4) : file, 'utf8');
         return new vm.SyntheticModule(
           ['default'],
           function () {
-            this.setExport('default', JSON.parse(json));
+            this.setExport('default', raw ? contents : JSON.parse(contents));
           },
           { context, identifier: file },
         );
+      }
       const code = ts.transpileModule(await readFile(file, 'utf8'), {
         compilerOptions: {
           module: ts.ModuleKind.ESNext,
@@ -273,7 +363,9 @@ async function fixture(legacy = false, pageSize = 1) {
           load(
             resolve(
               dirname(ref.identifier),
-              spec + (spec.endsWith('.json') ? '' : '.ts'),
+              spec.endsWith('.json') || spec.endsWith('.sql?raw')
+                ? spec
+                : spec + '.ts',
             ),
           ),
       );
@@ -302,36 +394,19 @@ async function fixture(legacy = false, pageSize = 1) {
     form.append('species', '魚');
     return post.POST(request('POST', cookie, form), params(id));
   };
-  const used = () =>
-    sql.prepare('SELECT used_bytes FROM photo_storage_settings').get()
-      .used_bytes;
+  const used = () => sql.prepare(readGlobalUsedBytesSql).get().used_bytes;
   const limits = (global, user) => {
     env.PHOTO_STORAGE_GLOBAL_LIMIT_BYTES = String(global);
     env.PHOTO_STORAGE_USER_LIMIT_BYTES = String(user);
     // Also prepare the persisted snapshot for the raw independent-connection test.
-    sql
-      .prepare(
-        'UPDATE photo_storage_settings SET global_limit_bytes=?,user_limit_bytes=?',
-      )
-      .run(global, user);
+    sql.prepare(setStorageLimitsSql).run(global, user);
   };
   const assertAccounting = () => {
-    assert.equal(
-      used(),
-      sql
-        .prepare(
-          'SELECT COALESCE(SUM(byte_size),0) AS n FROM photo_storage_objects',
-        )
-        .get().n,
-    );
-    for (const row of sql.prepare('SELECT * FROM photo_storage_users').all())
+    assert.equal(used(), sql.prepare(sumObjectBytesSql).get().n);
+    for (const row of sql.prepare(listOwnerAccountingSql).all())
       assert.equal(
         row.used_bytes,
-        sql
-          .prepare(
-            'SELECT COALESCE(SUM(byte_size),0) AS n FROM photo_storage_objects WHERE owner_id=?',
-          )
-          .get(row.owner_id).n,
+        sql.prepare(sumOwnerObjectBytesSql).get(row.owner_id).n,
       );
   };
   return {
@@ -373,18 +448,8 @@ test('migration and paginated inventory include actual legacy bytes, missing ref
   assert.equal(f.used(), 2 * 8388608);
   await ready(f.storage);
   assert.equal(f.used(), 11);
-  assert.equal(
-    f.sql
-      .prepare('SELECT used_bytes FROM photo_storage_users WHERE owner_id=?')
-      .get('u1').used_bytes,
-    4,
-  );
-  assert.equal(
-    f.sql
-      .prepare('SELECT byte_size FROM photo_storage_objects WHERE object_key=?')
-      .get('missing').byte_size,
-    0,
-  );
+  assert.equal(f.sql.prepare(readOwnerUsedBytesSql).get('u1').used_bytes, 4);
+  assert.equal(f.sql.prepare(readObjectSizeSql).get('missing').byte_size, 0);
   await ready(f.storage);
   assert.equal(f.used(), 11);
   f.assertAccounting();
@@ -394,11 +459,7 @@ test('failed inventory blocks R2 writes and can resume without double accounting
   f.fail.list = true;
   assert.equal((await f.upload()).status, 503);
   assert.equal(f.puts, 0);
-  assert.equal(
-    f.sql.prepare('SELECT initialized FROM photo_storage_settings').get()
-      .initialized,
-    0,
-  );
+  assert.equal(f.sql.prepare(readInventoryStateSql).get().initialized, 0);
   f.fail.list = false;
   await ready(f.storage);
   assert.equal((await f.upload()).status, 201);
@@ -412,11 +473,7 @@ test('decimal global and user boundaries accept equality, reject one extra byte,
   assert.equal(f.used(), 100000000);
   await assert.rejects(f.storage.reservePhoto('extra', 'u1', 2, 1), /100MB/);
   await f.storage.discardPhoto('large');
-  f.sql
-    .prepare(
-      "INSERT INTO photo_storage_objects(object_key,byte_size,state,created_at) VALUES ('other',7999999996,'stored','now')",
-    )
-    .run();
+  f.sql.prepare(insertOtherStoredObjectSql).run();
   await f.storage.reservePhoto('exact', 'u1', 1, 4);
   assert.equal(f.used(), 8000000000);
   await assert.rejects(f.storage.reservePhoto('overflow', 'u2', 3, 1), /8GB/);
@@ -488,13 +545,9 @@ for (const failure of ['put', 'afterPut', 'attach', 'featured'])
     assert.equal((await f.upload()).status, 500);
     assert.equal(f.used(), 0);
     assert.equal(f.objects.size, 0);
+    assert.equal(f.sql.prepare(countPhotosSql).get().n, 0);
     assert.equal(
-      f.sql.prepare('SELECT COUNT(*) n FROM catch_photos').get().n,
-      0,
-    );
-    assert.equal(
-      f.sql.prepare('SELECT featured_photo_id FROM catches WHERE id=1').get()
-        .featured_photo_id,
+      f.sql.prepare(readFeaturedPhotoIdSql).get().featured_photo_id,
       null,
     );
     f.assertAccounting();
@@ -506,10 +559,7 @@ test('failed rollback retains charged cleanup row until a later successful retry
   assert.equal((await f.upload()).status, 500);
   assert.equal(f.used(), 4);
   assert.equal(f.objects.size, 1);
-  assert.equal(
-    f.sql.prepare('SELECT state FROM photo_storage_objects').get().state,
-    'deleting',
-  );
+  assert.equal(f.sql.prepare(listObjectStatesSql).get().state, 'deleting');
   f.limits(4, 100);
   assert.equal((await f.upload(2)).status, 413);
   f.fail.delete = false;
@@ -538,9 +588,7 @@ test('delete then replace removes the old object and returns capacity; repeated 
   const replaced = await f.upload();
   assert.equal(replaced.status, 201);
   assert.equal(f.objects.size, 1);
-  const key = f.sql
-    .prepare('SELECT object_key FROM catch_photos')
-    .get().object_key;
+  const key = f.sql.prepare(listPhotoKeysSql).get().object_key;
   await Promise.all([f.storage.discardPhoto(key), f.storage.discardPhoto(key)]);
   assert.equal(f.used(), 0);
   f.assertAccounting();
@@ -595,9 +643,7 @@ test('authorization is preserved and unknown in-flight reservations are never ti
   assert.equal((await f.upload(1, 'anonymous')).status, 401);
   await ready(f.storage);
   await f.storage.reservePhoto('interrupted', 'u1', 1, 4);
-  f.sql
-    .prepare("UPDATE photo_storage_objects SET created_at='2000-01-01'")
-    .run();
+  f.sql.prepare(ageStorageObjectsSql).run();
   await f.storage.retryPhotoCleanup();
   assert.equal(f.used(), 4);
   f.assertAccounting();
@@ -622,7 +668,7 @@ test('bulk inventory stays within D1 invocation limits and resumes across multip
 test('maintenance blocks uploads while allowing deletion and text-only creation', async () => {
   const f = await fixture();
   const photo = (await (await f.upload()).json()).id;
-  f.sql.prepare('UPDATE photo_storage_settings SET maintenance=1').run();
+  f.sql.prepare(pauseUploadsSql).run();
   assert.equal((await f.upload(2)).status, 503);
   assert.equal(
     (await f.del.DELETE(f.request('DELETE'), f.params(1, photo))).status,
@@ -652,20 +698,15 @@ test('independent SQLite connections atomically apply environment limits and res
   f.limits(100, 100);
   const dir = await mkdtemp(join(tmpdir(), 'photo-storage-')),
     path = join(dir, 'db.sqlite');
-  f.sql.exec("VACUUM INTO '" + path.replaceAll("'", "''") + "'");
-  const source = `const {parentPort,workerData}=require('node:worker_threads');const {DatabaseSync}=require('node:sqlite');
-  const db=new DatabaseSync(workerData.path);db.exec('PRAGMA busy_timeout=10000');
-  try{db.exec('BEGIN IMMEDIATE');db.prepare('UPDATE photo_storage_settings SET global_limit_bytes=4,user_limit_bytes=100 WHERE id=1').run();
-  db.prepare("INSERT INTO photo_storage_objects(object_key,owner_id,catch_id,byte_size,state,created_at) VALUES (?,'u1',1,4,'reserved','now')").run(workerData.key);db.exec('COMMIT');parentPort.postMessage('ok');}
-  catch(e){db.exec('ROLLBACK');parentPort.postMessage(e.message);}finally{db.close();}`;
+  f.sql.prepare(vacuumIntoSql).run(path);
+  const workerFile = new URL('./photo-reservation-worker.mjs', import.meta.url);
   try {
     const results = await Promise.all(
       Array.from(
         { length: 6 },
         (_, i) =>
           new Promise((resolve, reject) => {
-            const worker = new Worker(source, {
-              eval: true,
+            const worker = new Worker(workerFile, {
               workerData: { path, key: 'race' + i },
             });
             worker.once('message', resolve);
@@ -679,11 +720,7 @@ test('independent SQLite connections atomically apply environment limits and res
       5,
     );
     const db = new DatabaseSync(path);
-    assert.equal(
-      db.prepare('SELECT used_bytes FROM photo_storage_settings').get()
-        .used_bytes,
-      4,
-    );
+    assert.equal(db.prepare(readGlobalUsedBytesSql).get().used_bytes, 4);
     db.close();
   } finally {
     await rm(dir, { recursive: true, force: true });
@@ -715,11 +752,7 @@ test('environment-only limits override the D1 snapshot and enforce both byte bou
     /0.12GB/,
   );
   assert.equal(
-    f.sql
-      .prepare(
-        'SELECT global_limit_bytes,user_limit_bytes FROM photo_storage_settings',
-      )
-      .get().global_limit_bytes,
+    f.sql.prepare(readStorageLimitsSql).get().global_limit_bytes,
     120000000,
   );
   f.assertAccounting();
@@ -727,16 +760,9 @@ test('environment-only limits override the D1 snapshot and enforce both byte bou
 test('unset environment limits restore decimal defaults and a rejected reservation rolls back the entire batch', async () => {
   const f = await fixture();
   await ready(f.storage);
-  f.sql.exec(
-    'UPDATE photo_storage_settings SET global_limit_bytes=1,user_limit_bytes=1',
-  );
+  f.sql.exec(setMinimalStorageLimitsSql);
   await f.storage.reservePhoto('default', 'u1', 1, 4);
-  const settings = () =>
-    f.sql
-      .prepare(
-        'SELECT global_limit_bytes,user_limit_bytes FROM photo_storage_settings',
-      )
-      .get();
+  const settings = () => f.sql.prepare(readStorageLimitsSql).get();
   assert.deepEqual(
     { ...settings() },
     { global_limit_bytes: 8000000000, user_limit_bytes: 100000000 },
@@ -748,14 +774,7 @@ test('unset environment limits restore decimal defaults and a rejected reservati
     /サイト全体/,
   );
   assert.equal(f.used(), 4);
-  assert.equal(
-    f.sql
-      .prepare(
-        "SELECT COUNT(*) n FROM photo_storage_objects WHERE object_key='rejected'",
-      )
-      .get().n,
-    0,
-  );
+  assert.equal(f.sql.prepare(countRejectedObjectsSql).get().n, 0);
   assert.deepEqual(
     { ...settings() },
     { global_limit_bytes: 8000000000, user_limit_bytes: 100000000 },
@@ -834,14 +853,7 @@ test('invalid runtime configuration fails closed without R2 writes or reservatio
       assert.match((await r.json()).error, /設定に問題/);
       assert.equal(f.puts, 1);
       assert.equal(f.used(), 4);
-      assert.equal(
-        f.sql
-          .prepare(
-            "SELECT COUNT(*) n FROM photo_storage_objects WHERE state='reserved'",
-          )
-          .get().n,
-        0,
-      );
+      assert.equal(f.sql.prepare(countReservationsSql).get().n, 0);
     }
     delete f.env[key];
   }

@@ -1,0 +1,1 @@
+SELECT id FROM gear ORDER BY id

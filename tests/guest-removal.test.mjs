@@ -10,34 +10,49 @@ import {
   cleanupMigration,
   cleanupMigrations,
 } from '../scripts/cloudflare-migrations.mjs';
+import { readSql, renderSql } from '../scripts/read-sql.mjs';
+
+const enableForeignKeysSql = readSql(
+  new URL('./sql/common/enable-foreign-keys.sql', import.meta.url),
+);
+const seedGuestEraDataSql = readSql(
+  new URL('./sql/guest-removal/seed-guest-era-data.sql', import.meta.url),
+);
+const listSchemaObjectsSql = readSql(
+  new URL('./sql/guest-removal/list-schema-objects.sql', import.meta.url),
+);
+const dumpTableSql = readSql(
+  new URL('./sql/common/dump-table.sql', import.meta.url),
+);
+const listCatchColumnsSql = readSql(
+  new URL('./sql/common/list-catch-columns.sql', import.meta.url),
+);
+const markPublicCatchSql = readSql(
+  new URL('./sql/guest-removal/mark-public-catch.sql', import.meta.url),
+);
+const listGuestFlagsSql = readSql(
+  new URL('./sql/guest-removal/list-guest-flags.sql', import.meta.url),
+);
+const foreignKeyCheckSql = readSql(
+  new URL('./sql/common/foreign-key-check.sql', import.meta.url),
+);
+const integrityCheckSql = readSql(
+  new URL('./sql/common/integrity-check.sql', import.meta.url),
+);
+const readCatchesSchemaSql = readSql(
+  new URL('./sql/guest-removal/read-catches-schema.sql', import.meta.url),
+);
 
 test('removing both opt-in values restores the original schema and preserves every existing row', async () => {
   const db = new DatabaseSync(':memory:');
-  db.exec('PRAGMA foreign_keys=ON');
+  db.exec(enableForeignKeysSql);
   try {
     for (const file of (await readdir('drizzle'))
       .filter((f) => f.endsWith('.sql') && f < '0008')
       .sort())
       db.exec(await readFile(`drizzle/${file}`, 'utf8'));
-    db.exec(`INSERT INTO profiles(user_id,display_name) VALUES ('owner','釣り人');
-   INSERT INTO catches(date,location,species,count,owner_id,memo) VALUES ('2026-10-08','海岸','アジ',2,'owner','残す釣果'),('2026-10-09','港','シロギス',3,'owner','もう一つの釣果');
-   INSERT INTO catch_fish(catch_id,species,count,sort_order) VALUES (1,'アジ',2,0),(2,'シロギス',3,0);
-   INSERT INTO catch_likes(catch_id,user_id) VALUES (1,'owner');
-   INSERT INTO fishing_spots(owner_id,name,latitude,longitude) VALUES ('owner','堤防',35,139);
-   INSERT INTO catch_positions(catch_id,spot_id,latitude,longitude,source) VALUES (1,1,35,139,'saved');
-   UPDATE photo_storage_settings SET initialized=1 WHERE id=1;
-   INSERT INTO photo_storage_objects(object_key,owner_id,catch_id,byte_size,state,created_at) VALUES ('real-photo','owner',1,42,'reserved','2026-10-08');
-   INSERT INTO catch_photos(catch_id,object_key,content_type,created_at,species) VALUES (1,'real-photo','image/jpeg','2026-10-08','アジ');
-   UPDATE photo_storage_objects SET state='stored' WHERE object_key='real-photo';
-   UPDATE catches SET featured_photo_id=1 WHERE id=1;
-   INSERT INTO auth_sessions(token_hash,user_id,expires_at) VALUES ('session-hash','owner',9999999999);
-   INSERT INTO oauth_transactions(state_hash,verifier,nonce,expires_at) VALUES ('state','verifier','nonce',9999999999);`);
-    const objects = () =>
-      db
-        .prepare(
-          "SELECT type,name,tbl_name FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type,name",
-        )
-        .all();
+    db.exec(seedGuestEraDataSql);
+    const objects = () => db.prepare(listSchemaObjectsSql).all();
     const originalObjects = objects();
     const tables = originalObjects
       .filter((row) => row.type === 'table')
@@ -46,34 +61,28 @@ test('removing both opt-in values restores the original schema and preserves eve
       Object.fromEntries(
         tables.map((table) => [
           table,
-          db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all(),
+          db.prepare(renderSql(dumpTableSql, { table })).all(),
         ]),
       );
     const originalRows = snapshot(),
-      columns = db.prepare('PRAGMA table_info(catches)').all();
+      columns = db.prepare(listCatchColumnsSql).all();
     db.exec(await readFile('drizzle/0008_guest_public.sql', 'utf8'));
-    db.exec('UPDATE catches SET guest_public=1 WHERE id=1');
+    db.exec(markPublicCatchSql);
     assert.deepEqual(
       db
-        .prepare('SELECT guest_public FROM catches ORDER BY id')
+        .prepare(listGuestFlagsSql)
         .all()
         .map((row) => row.guest_public),
       [1, 0],
     );
     db.exec(await readFile(`drizzle/${cleanupMigration}`, 'utf8'));
     assert.deepEqual(objects(), originalObjects);
-    assert.deepEqual(db.prepare('PRAGMA table_info(catches)').all(), columns);
+    assert.deepEqual(db.prepare(listCatchColumnsSql).all(), columns);
     assert.deepEqual(snapshot(), originalRows);
-    assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
-    assert.equal(
-      db.prepare('PRAGMA integrity_check').get().integrity_check,
-      'ok',
-    );
+    assert.deepEqual(db.prepare(foreignKeyCheckSql).all(), []);
+    assert.equal(db.prepare(integrityCheckSql).get().integrity_check, 'ok');
     assert.ok(
-      !db
-        .prepare("SELECT sql FROM sqlite_master WHERE name='catches'")
-        .get()
-        .sql.includes('guest_public'),
+      !db.prepare(readCatchesSchemaSql).get().sql.includes('guest_public'),
     );
   } finally {
     db.close();

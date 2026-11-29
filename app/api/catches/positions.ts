@@ -1,6 +1,11 @@
 import { getDb } from './db';
 import { ApiError } from '../access';
 import { parsePosition, type Position } from '../../fishing-position';
+import createSpotSql from '../../sql/spots/create-spot.sql?raw';
+import deleteCatchPositionSql from '../../sql/catches/delete-catch-position.sql?raw';
+import findMatchingSpotIdSql from '../../sql/spots/find-matching-spot-id.sql?raw';
+import findOwnedSpotIdSql from '../../sql/spots/find-owned-spot-id.sql?raw';
+import upsertCatchPositionSql from '../../sql/catches/upsert-catch-position.sql?raw';
 
 export async function positionInput(
   body: Record<string, unknown>,
@@ -13,7 +18,7 @@ export async function positionInput(
   if (
     position.spotId != null &&
     !(await getDb()
-      .prepare('SELECT id FROM fishing_spots WHERE id=? AND owner_id=?')
+      .prepare(findOwnedSpotIdSql)
       .bind(position.spotId, userId)
       .first())
   )
@@ -29,16 +34,12 @@ export async function rememberSpot(
   if (position.spotId != null) return position.spotId;
   const db = getDb(),
     old = await db
-      .prepare(
-        'SELECT id FROM fishing_spots WHERE owner_id=? AND name=? AND latitude=? AND longitude=?',
-      )
+      .prepare(findMatchingSpotIdSql)
       .bind(userId, name, position.latitude, position.longitude)
       .first<{ id: number }>();
   if (old) return old.id;
   const result = await db
-    .prepare(
-      'INSERT INTO fishing_spots (owner_id,name,latitude,longitude) VALUES (?,?,?,?)',
-    )
+    .prepare(createSpotSql)
     .bind(userId, name, position.latitude, position.longitude)
     .run();
   return Number(result.meta.last_row_id);
@@ -52,9 +53,7 @@ export function positionStatement(
   const db = getDb();
   return position
     ? db
-        .prepare(
-          'INSERT INTO catch_positions (catch_id,spot_id,latitude,longitude,source) VALUES (?,?,?,?,?) ON CONFLICT(catch_id) DO UPDATE SET spot_id=excluded.spot_id,latitude=excluded.latitude,longitude=excluded.longitude,source=excluded.source',
-        )
+        .prepare(upsertCatchPositionSql)
         .bind(
           id,
           spotId,
@@ -62,5 +61,5 @@ export function positionStatement(
           position.longitude,
           position.source,
         )
-    : db.prepare('DELETE FROM catch_positions WHERE catch_id=?').bind(id);
+    : db.prepare(deleteCatchPositionSql).bind(id);
 }

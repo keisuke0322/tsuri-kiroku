@@ -2,6 +2,17 @@ import { env } from 'cloudflare:workers';
 import { authenticate, apiError, ApiError, json } from '../access';
 import { getDb } from '../catches/db';
 import { deleteCatchPhotos } from '../catches/photo-storage';
+import countDemoCatchesSql from '../../sql/demo/count-demo-catches.sql?raw';
+import createDemoCatchSql from '../../sql/demo/create-demo-catch.sql?raw';
+import createDemoFishSql from '../../sql/demo/create-demo-fish.sql?raw';
+import createDemoLikeSql from '../../sql/demo/create-demo-like.sql?raw';
+import createDemoProfileSql from '../../sql/demo/create-demo-profile.sql?raw';
+import deleteDemoCatchLikesSql from '../../sql/demo/delete-demo-catch-likes.sql?raw';
+import deleteDemoCatchesSql from '../../sql/demo/delete-demo-catches.sql?raw';
+import deleteUnusedDemoProfileSql from '../../sql/demo/delete-unused-demo-profile.sql?raw';
+import findDataMigrationSql from '../../sql/demo/find-data-migration.sql?raw';
+import listDemoCatchIdsSql from '../../sql/demo/list-demo-catch-ids.sql?raw';
+import recordDataMigrationSql from '../../sql/demo/record-data-migration.sql?raw';
 
 const batchName = 'demo-catches-20260923';
 const owners = [
@@ -9,7 +20,7 @@ const owners = [
   'demo-20260923-nagi',
   'demo-20260923-sora',
 ];
-const selection = `owner_id IN (${owners.map(() => '?').join(',')})`;
+const ownerParameters = owners.map(() => '?').join(',');
 
 export async function canManageDemo(userId: string) {
   return (
@@ -28,11 +39,11 @@ async function summary() {
   const db = getDb();
   return {
     count: (await db
-      .prepare(`SELECT COUNT(*) AS count FROM catches WHERE ${selection}`)
+      .prepare(countDemoCatchesSql.replace('{{owners}}', () => ownerParameters))
       .bind(...owners)
       .first<{ count: number }>())!.count,
     initialized: !!(await db
-      .prepare('SELECT name FROM data_migrations WHERE name=?')
+      .prepare(findDataMigrationSql)
       .bind(batchName)
       .first()),
   };
@@ -69,9 +80,7 @@ export async function POST(req: Request) {
     ];
     const statements = owners.map((id, i) =>
       db
-        .prepare(
-          `INSERT INTO profiles(user_id,display_name,bio) SELECT ?,?,? WHERE NOT EXISTS(SELECT 1 FROM data_migrations WHERE name=?) ON CONFLICT(user_id) DO NOTHING`,
-        )
+        .prepare(createDemoProfileSql)
         .bind(
           id,
           ['海辺の釣り人（デモ）', 'なぎさ（デモ）', 'そら（デモ）'][i],
@@ -86,9 +95,7 @@ export async function POST(req: Request) {
       const posted = new Date(now.getTime() - days * 86400000).toISOString();
       statements.push(
         db
-          .prepare(
-            `INSERT INTO catches(date,location,species,count,length,memo,created_at,owner_id) SELECT ?,?,?,?,NULL,?,?,? WHERE NOT EXISTS(SELECT 1 FROM data_migrations WHERE name=?)`,
-          )
+          .prepare(createDemoCatchSql)
           .bind(
             date,
             location,
@@ -101,27 +108,17 @@ export async function POST(req: Request) {
           ),
       );
       statements.push(
-        db
-          .prepare(
-            `INSERT INTO catch_fish(catch_id,species,count,length,sort_order) SELECT id,species,count,length,0 FROM catches WHERE created_at=? AND owner_id=? AND NOT EXISTS(SELECT 1 FROM catch_fish WHERE catch_id=catches.id)`,
-          )
-          .bind(posted, owners[i % 3]),
+        db.prepare(createDemoFishSql).bind(posted, owners[i % 3]),
       );
       for (let j = 0; j < likes; j++)
         statements.push(
           db
-            .prepare(
-              `INSERT INTO catch_likes(catch_id,user_id) SELECT id,? FROM catches WHERE created_at=? AND owner_id=? AND NOT EXISTS(SELECT 1 FROM data_migrations WHERE name=?) ON CONFLICT DO NOTHING`,
-            )
+            .prepare(createDemoLikeSql)
             .bind(owners[j], posted, owners[i % 3], batchName),
         );
     });
     statements.push(
-      db
-        .prepare(
-          'INSERT INTO data_migrations(name,owner_id) VALUES (?,?) ON CONFLICT(name) DO NOTHING',
-        )
-        .bind(batchName, user.userId),
+      db.prepare(recordDataMigrationSql).bind(batchName, user.userId),
     );
     await db.batch(statements);
     return json(await summary());
@@ -135,7 +132,7 @@ export async function DELETE(req: Request) {
     const user = await check(req),
       db = getDb();
     const records = await db
-      .prepare(`SELECT id FROM catches WHERE ${selection}`)
+      .prepare(listDemoCatchIdsSql.replace('{{owners}}', () => ownerParameters))
       .bind(...owners)
       .all<{ id: number }>();
     for (const record of records.results) await deleteCatchPhotos(record.id);
@@ -143,22 +140,18 @@ export async function DELETE(req: Request) {
     const result = await db.batch([
       db
         .prepare(
-          `DELETE FROM catch_likes WHERE catch_id IN (SELECT id FROM catches WHERE ${selection})`,
+          deleteDemoCatchLikesSql.replace('{{owners}}', () => ownerParameters),
         )
         .bind(...owners),
-      db.prepare(`DELETE FROM catches WHERE ${selection}`).bind(...owners),
-      ...owners.map((id) =>
-        db
-          .prepare(
-            'DELETE FROM profiles WHERE user_id=? AND NOT EXISTS(SELECT 1 FROM catches WHERE owner_id=?) AND NOT EXISTS(SELECT 1 FROM catch_likes WHERE user_id=?)',
-          )
-          .bind(id, id, id),
-      ),
       db
         .prepare(
-          'INSERT INTO data_migrations(name,owner_id) VALUES (?,?) ON CONFLICT(name) DO NOTHING',
+          deleteDemoCatchesSql.replace('{{owners}}', () => ownerParameters),
         )
-        .bind(batchName, user.userId),
+        .bind(...owners),
+      ...owners.map((id) =>
+        db.prepare(deleteUnusedDemoProfileSql).bind(id, id, id),
+      ),
+      db.prepare(recordDataMigrationSql).bind(batchName, user.userId),
     ]);
     return json({ deleted: result[1].meta.changes, ...(await summary()) });
   } catch (e) {

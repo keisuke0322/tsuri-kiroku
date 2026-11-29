@@ -2,6 +2,25 @@ import { env } from 'cloudflare:workers';
 import { ApiError } from '../access';
 import { getDb } from './db';
 import { getBucket } from './photos';
+import deleteDeletingObjectSql from '../../sql/photos/delete-deleting-object.sql?raw';
+import deletePhotoByKeySql from '../../sql/photos/delete-photo-by-key.sql?raw';
+import finishInventorySql from '../../sql/photos/finish-inventory.sql?raw';
+import hasUnseenInventoryObjectSql from '../../sql/photos/has-unseen-inventory-object.sql?raw';
+import inventoryObjectValuesSql from '../../sql/photos/inventory-object-values.sql?raw';
+import listCatchObjectKeysSql from '../../sql/photos/list-catch-object-keys.sql?raw';
+import listPendingDeletionKeysSql from '../../sql/photos/list-pending-deletion-keys.sql?raw';
+import listUnseenInventoryKeysSql from '../../sql/photos/list-unseen-inventory-keys.sql?raw';
+import markCatchPhotosDeletingSql from '../../sql/photos/mark-catch-photos-deleting.sql?raw';
+import markObjectDeletingSql from '../../sql/photos/mark-object-deleting.sql?raw';
+import readInventoryStatusSql from '../../sql/photos/read-inventory-status.sql?raw';
+import readOwnerUsedBytesSql from '../../sql/photos/read-owner-used-bytes.sql?raw';
+import readStorageSettingsSql from '../../sql/photos/read-storage-settings.sql?raw';
+import replaceDeletedFeaturedPhotoSql from '../../sql/photos/replace-deleted-featured-photo.sql?raw';
+import reserveUploadSql from '../../sql/photos/reserve-upload.sql?raw';
+import updateInventoryCursorSql from '../../sql/photos/update-inventory-cursor.sql?raw';
+import updateInventoryObjectSql from '../../sql/photos/update-inventory-object.sql?raw';
+import updateStorageLimitsSql from '../../sql/photos/update-storage-limits.sql?raw';
+import upsertInventoryObjectsSql from '../../sql/photos/upsert-inventory-objects.sql?raw';
 
 type Settings = {
   initialized: number;
@@ -39,9 +58,7 @@ function storageLimit(value: string | undefined, fallback: number) {
  * No upload writes to R2 until every page and legacy reference is accounted for. */
 export async function initializePhotoStorage() {
   const db = getDb();
-  const settings = await db
-    .prepare('SELECT * FROM photo_storage_settings WHERE id=1')
-    .first<Settings>();
+  const settings = await db.prepare(readStorageSettingsSql).first<Settings>();
   if (settings?.maintenance)
     throw new ApiError(
       503,
@@ -58,18 +75,11 @@ export async function initializePhotoStorage() {
     for (let i = 0; i < page.objects.length; i += 15) {
       const objects = page.objects.slice(i, i + 15);
       const values = objects
-        .map(
-          () => `(?,(SELECT c.owner_id FROM catch_photos p JOIN catches c ON c.id=p.catch_id WHERE p.object_key=? LIMIT 1),
-        (SELECT catch_id FROM catch_photos WHERE object_key=? LIMIT 1),?,'stored',1,?)`,
-        )
+        .map(() => inventoryObjectValuesSql.trim())
         .join(',');
       statements.push(
         db
-          .prepare(
-            `INSERT INTO photo_storage_objects (object_key,owner_id,catch_id,byte_size,state,inventory_seen,created_at)
-        VALUES ${values} ON CONFLICT(object_key) DO UPDATE SET byte_size=excluded.byte_size,inventory_seen=1
-        WHERE photo_storage_objects.state='stored' AND (SELECT initialized FROM photo_storage_settings WHERE id=1)=0`,
-          )
+          .prepare(upsertInventoryObjectsSql.replace('{{rows}}', () => values))
           .bind(
             ...objects.flatMap((object) => [
               object.key,
@@ -83,9 +93,7 @@ export async function initializePhotoStorage() {
     }
     if (statements.length) await db.batch(statements);
     await db
-      .prepare(
-        'UPDATE photo_storage_settings SET inventory_cursor=? WHERE id=1 AND inventory_cursor IS ? AND initialized=0',
-      )
+      .prepare(updateInventoryCursorSql)
       .bind(page.truncated ? page.cursor : INVENTORY_FINISH, cursor)
       .run();
     if (page.objects.length || page.truncated) throw inventoryPending();
@@ -93,33 +101,18 @@ export async function initializePhotoStorage() {
   // Missing legacy objects must not consume the conservative 8MiB placeholder.
   // Bounded HEAD checks also resume safely after a transient service failure.
   const unseen = await db
-    .prepare(
-      "SELECT object_key FROM photo_storage_objects WHERE state='stored' AND inventory_seen=0 LIMIT 10",
-    )
+    .prepare(listUnseenInventoryKeysSql)
     .all<{ object_key: string }>();
   for (const row of unseen.results) {
     const object = await bucket.head(row.object_key);
     await db
-      .prepare(
-        "UPDATE photo_storage_objects SET byte_size=?,inventory_seen=1 WHERE object_key=? AND state='stored' AND inventory_seen=0 AND (SELECT initialized FROM photo_storage_settings WHERE id=1)=0",
-      )
+      .prepare(updateInventoryObjectSql)
       .bind(object?.size ?? 0, row.object_key)
       .run();
   }
-  if (
-    await db
-      .prepare(
-        "SELECT 1 FROM photo_storage_objects WHERE state='stored' AND inventory_seen=0 LIMIT 1",
-      )
-      .first()
-  )
+  if (await db.prepare(hasUnseenInventoryObjectSql).first())
     throw inventoryPending();
-  await db
-    .prepare(
-      'UPDATE photo_storage_settings SET initialized=1 WHERE id=1 AND maintenance=0 AND inventory_cursor=?',
-    )
-    .bind(INVENTORY_FINISH)
-    .run();
+  await db.prepare(finishInventorySql).bind(INVENTORY_FINISH).run();
 }
 
 export async function reservePhoto(
@@ -139,15 +132,10 @@ export async function reservePhoto(
     // applying this request's configuration and the reservation trigger check.
     await db.batch([
       db
-        .prepare(
-          'UPDATE photo_storage_settings SET global_limit_bytes=?,user_limit_bytes=? WHERE id=1 AND (global_limit_bytes!=? OR user_limit_bytes!=?)',
-        )
+        .prepare(updateStorageLimitsSql)
         .bind(globalLimit, userLimit, globalLimit, userLimit),
       db
-        .prepare(
-          `INSERT INTO photo_storage_objects
-      (object_key,owner_id,catch_id,byte_size,state,created_at) VALUES (?,?,?,?,'reserved',?)`,
-        )
+        .prepare(reserveUploadSql)
         .bind(key, ownerId, catchId, bytes, new Date().toISOString()),
     ]);
   } catch (error) {
@@ -182,25 +170,12 @@ export async function reservePhoto(
  * succeeds; retries are idempotent and cannot give a still-stored object free space. */
 export async function discardPhoto(key: string) {
   const db = getDb();
-  await db
-    .prepare(
-      "UPDATE photo_storage_objects SET state='deleting' WHERE object_key=?",
-    )
-    .bind(key)
-    .run();
+  await db.prepare(markObjectDeletingSql).bind(key).run();
   await getBucket().delete(key);
   await db.batch([
-    db
-      .prepare(
-        'UPDATE catches SET featured_photo_id=(SELECT MIN(id) FROM catch_photos WHERE catch_id=catches.id AND object_key!=?) WHERE featured_photo_id IN (SELECT id FROM catch_photos WHERE object_key=?)',
-      )
-      .bind(key, key),
-    db.prepare('DELETE FROM catch_photos WHERE object_key=?').bind(key),
-    db
-      .prepare(
-        "DELETE FROM photo_storage_objects WHERE object_key=? AND state='deleting'",
-      )
-      .bind(key),
+    db.prepare(replaceDeletedFeaturedPhotoSql).bind(key, key),
+    db.prepare(deletePhotoByKeySql).bind(key),
+    db.prepare(deleteDeletingObjectSql).bind(key),
   ]);
 }
 
@@ -208,9 +183,7 @@ export async function discardPhoto(key: string) {
  * swept: an active writer may still own them. See the maintenance procedure. */
 export async function retryPhotoCleanup() {
   const rows = await getDb()
-    .prepare(
-      "SELECT object_key FROM photo_storage_objects WHERE state='deleting' LIMIT 2",
-    )
+    .prepare(listPendingDeletionKeysSql)
     .all<{ object_key: string }>();
   for (const row of rows.results) {
     try {
@@ -224,14 +197,9 @@ export async function retryPhotoCleanup() {
 export async function deleteCatchPhotos(id: number) {
   const db = getDb();
   // Serialize against new reservations and attachment via the D1 triggers.
-  await db
-    .prepare('UPDATE catches SET photos_deleting=1 WHERE id=?')
-    .bind(id)
-    .run();
+  await db.prepare(markCatchPhotosDeletingSql).bind(id).run();
   const rows = await db
-    .prepare(
-      "SELECT object_key FROM photo_storage_objects WHERE catch_id=? AND state!='reserved'",
-    )
+    .prepare(listCatchObjectKeysSql)
     .bind(id)
     .all<{ object_key: string }>();
   for (const row of rows.results) await discardPhoto(row.object_key);
@@ -241,10 +209,10 @@ export async function deleteCatchPhotos(id: number) {
 export async function photoStorageSummary(ownerId: string) {
   const db = getDb();
   const settings = await db
-    .prepare('SELECT initialized FROM photo_storage_settings WHERE id=1')
+    .prepare(readInventoryStatusSql)
     .first<{ initialized: number }>();
   const usage = await db
-    .prepare('SELECT used_bytes FROM photo_storage_users WHERE owner_id=?')
+    .prepare(readOwnerUsedBytesSql)
     .bind(ownerId)
     .first<{ used_bytes: number }>();
   return {

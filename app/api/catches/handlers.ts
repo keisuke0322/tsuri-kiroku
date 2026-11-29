@@ -19,6 +19,13 @@ import {
   ApiError,
 } from '../access';
 import { initializePhotoStorage } from './photo-storage';
+import insertCatchFishSql from '../../sql/catches/insert-catch-fish.sql?raw';
+import insertCatchSql from '../../sql/catches/insert-catch.sql?raw';
+import listAllCatchCombinationsSql from '../../sql/catches/list-all-catch-combinations.sql?raw';
+import listAllCatchFishSql from '../../sql/catches/list-all-catch-fish.sql?raw';
+import listAllCatchPhotosSql from '../../sql/catches/list-all-catch-photos.sql?raw';
+import listCatchesWithLikesSql from '../../sql/catches/list-catches-with-likes.sql?raw';
+import listVisibleCatchPositionsSql from '../../sql/catches/list-visible-catch-positions.sql?raw';
 
 type CatchRow = Omit<
   Catch,
@@ -66,26 +73,11 @@ export async function GET(req: Request) {
     // tracing setup for each part of the same list. D1 batches also read these
     // related rows in a single transaction.
     const [r, fish, photos, positions, combinations] = (await db.batch([
-      db
-        .prepare(
-          `SELECT c.*,p.display_name AS authorName,
- (SELECT COUNT(*) FROM catch_likes l WHERE l.catch_id=c.id) AS likeCount,
- EXISTS(SELECT 1 FROM catch_likes l WHERE l.catch_id=c.id AND l.user_id=?) AS liked
- FROM catches c JOIN profiles p ON p.user_id=c.owner_id ORDER BY c.date DESC,c.id DESC`,
-        )
-        .bind(user.userId),
-      db.prepare(
-        'SELECT id,catch_id,species,count,length,sort_order FROM catch_fish ORDER BY catch_id,sort_order,id',
-      ),
-      db.prepare('SELECT id,catch_id,species FROM catch_photos ORDER BY id'),
-      db
-        .prepare(
-          "SELECT cp.* FROM catch_positions cp JOIN catches c ON c.id=cp.catch_id WHERE c.owner_id=? OR c.location_visibility='exact'",
-        )
-        .bind(user.userId),
-      db.prepare(
-        'SELECT * FROM catch_combinations ORDER BY catch_id,sort_order',
-      ),
+      db.prepare(listCatchesWithLikesSql).bind(user.userId),
+      db.prepare(listAllCatchFishSql),
+      db.prepare(listAllCatchPhotosSql),
+      db.prepare(listVisibleCatchPositionsSql).bind(user.userId),
+      db.prepare(listAllCatchCombinationsSql),
     ])) as [
       D1Result<CatchRow>,
       D1Result<{
@@ -207,9 +199,7 @@ export async function POST(req: Request) {
     const db = getDb(),
       first = v.fish[0],
       r = await db
-        .prepare(
-          'INSERT INTO catches (date,location,species,count,length,memo,created_at,owner_id,location_visibility,public_latitude,public_longitude) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-        )
+        .prepare(insertCatchSql)
         .bind(
           v.date,
           v.location,
@@ -229,9 +219,7 @@ export async function POST(req: Request) {
       ...combinationStatements(id, combinations),
       ...v.fish.map((fish, index) =>
         db
-          .prepare(
-            'INSERT INTO catch_fish (catch_id,species,count,length,sort_order) VALUES (?,?,?,?,?)',
-          )
+          .prepare(insertCatchFishSql)
           .bind(id, fish.species, fish.count, fish.length, index),
       ),
       ...(position ? [positionStatement(id, position, spotId)] : []),

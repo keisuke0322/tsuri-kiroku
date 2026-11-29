@@ -8,6 +8,13 @@ import {
   primaryKey,
   check,
 } from 'drizzle-orm/sqlite-core';
+import photoSettingsSingletonSql from './sql/photo-settings-singleton.sql?raw';
+import photoSettingsUsedBytesSql from './sql/photo-settings-used-bytes.sql?raw';
+import photoSettingsGlobalLimitSql from './sql/photo-settings-global-limit.sql?raw';
+import photoSettingsUserLimitSql from './sql/photo-settings-user-limit.sql?raw';
+import photoUserUsedBytesSql from './sql/photo-user-used-bytes.sql?raw';
+import photoObjectSizeSql from './sql/photo-object-size.sql?raw';
+import photoObjectStateSql from './sql/photo-object-state.sql?raw';
 
 export const profiles = sqliteTable('profiles', {
   userId: text('user_id').primaryKey(),
@@ -123,11 +130,14 @@ export const photoStorageSettings = sqliteTable(
       .default(8000000000),
     userLimitBytes: integer('user_limit_bytes').notNull().default(100000000),
   },
-  (table) => [
-    check('photo_settings_singleton', sql`${table.id}=1`),
-    check('photo_settings_used', sql`${table.usedBytes}>=0`),
-    check('photo_settings_global', sql`${table.globalLimitBytes}>=0`),
-    check('photo_settings_user', sql`${table.userLimitBytes}>=0`),
+  () => [
+    check(
+      'photo_settings_singleton',
+      sql.raw(photoSettingsSingletonSql.trim()),
+    ),
+    check('photo_settings_used', sql.raw(photoSettingsUsedBytesSql.trim())),
+    check('photo_settings_global', sql.raw(photoSettingsGlobalLimitSql.trim())),
+    check('photo_settings_user', sql.raw(photoSettingsUserLimitSql.trim())),
   ],
 );
 export const photoStorageUsers = sqliteTable(
@@ -136,7 +146,7 @@ export const photoStorageUsers = sqliteTable(
     ownerId: text('owner_id').primaryKey(),
     usedBytes: integer('used_bytes').notNull().default(0),
   },
-  (table) => [check('photo_user_used', sql`${table.usedBytes}>=0`)],
+  () => [check('photo_user_used', sql.raw(photoUserUsedBytesSql.trim()))],
 );
 export const photoStorageObjects = sqliteTable(
   'photo_storage_objects',
@@ -155,11 +165,8 @@ export const photoStorageObjects = sqliteTable(
     index('idx_photo_storage_owner').on(table.ownerId),
     index('idx_photo_storage_catch').on(table.catchId),
     index('idx_photo_storage_state').on(table.state),
-    check('photo_object_size', sql`${table.byteSize}>=0`),
-    check(
-      'photo_object_state',
-      sql`${table.state} IN ('reserved','stored','deleting')`,
-    ),
+    check('photo_object_size', sql.raw(photoObjectSizeSql.trim())),
+    check('photo_object_state', sql.raw(photoObjectStateSql.trim())),
   ],
 );
 

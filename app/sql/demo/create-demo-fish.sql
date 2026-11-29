@@ -1,0 +1,1 @@
+INSERT INTO catch_fish(catch_id,species,count,length,sort_order) SELECT id,species,count,length,0 FROM catches WHERE created_at=? AND owner_id=? AND NOT EXISTS(SELECT 1 FROM catch_fish WHERE catch_id=catches.id)

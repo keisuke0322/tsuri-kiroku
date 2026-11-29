@@ -6,6 +6,9 @@ import {
   parseVisibility,
   type LocationVisibility,
 } from '../../location-privacy';
+import findCatchCoordinatesSql from '../../sql/catches/find-catch-coordinates.sql?raw';
+import findLocationVisibilitySql from '../../sql/catches/find-location-visibility.sql?raw';
+import updateLocationVisibilitySql from '../../sql/catches/update-location-visibility.sql?raw';
 
 export function visibilityInput(
   body: Record<string, unknown>,
@@ -28,23 +31,16 @@ export async function visibilityStatement(
     return null;
   const db = getDb(),
     current = await db
-      .prepare('SELECT location_visibility FROM catches WHERE id=?')
+      .prepare(findLocationVisibilitySql)
       .bind(id)
       .first<{ location_visibility: LocationVisibility }>();
   const visibility = visibilityInput(body, current?.location_visibility);
   const saved =
     position === undefined
-      ? await db
-          .prepare(
-            'SELECT latitude,longitude FROM catch_positions WHERE catch_id=?',
-          )
-          .bind(id)
-          .first<Position>()
+      ? await db.prepare(findCatchCoordinatesSql).bind(id).first<Position>()
       : position;
   const area = visibility === 'area' && saved ? approximateArea(saved) : null;
   return db
-    .prepare(
-      'UPDATE catches SET location_visibility=?,public_latitude=?,public_longitude=? WHERE id=?',
-    )
+    .prepare(updateLocationVisibilitySql)
     .bind(visibility, area?.latitude ?? null, area?.longitude ?? null, id);
 }

@@ -3,29 +3,56 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { readFile, readdir } from 'node:fs/promises';
 import { cleanupMigrations } from '../scripts/cloudflare-migrations.mjs';
+import { readSql, renderSql } from '../scripts/read-sql.mjs';
+
+const enableForeignKeysSql = readSql(
+  new URL('./sql/common/enable-foreign-keys.sql', import.meta.url),
+);
+const seedMethodEraDataSql = readSql(
+  new URL(
+    './sql/legacy-method-removal/seed-method-era-data.sql',
+    import.meta.url,
+  ),
+);
+const listTableNamesSql = readSql(
+  new URL('./sql/legacy-method-removal/list-table-names.sql', import.meta.url),
+);
+const dumpTableSql = readSql(
+  new URL('./sql/common/dump-table.sql', import.meta.url),
+);
+const listCatchColumnsSql = readSql(
+  new URL('./sql/common/list-catch-columns.sql', import.meta.url),
+);
+const foreignKeyCheckSql = readSql(
+  new URL('./sql/common/foreign-key-check.sql', import.meta.url),
+);
+const integrityCheckSql = readSql(
+  new URL('./sql/common/integrity-check.sql', import.meta.url),
+);
+const readCatchMethodsSql = readSql(
+  new URL(
+    './sql/legacy-method-removal/read-catch-methods.sql',
+    import.meta.url,
+  ),
+);
+const insertCatchWithoutMethodSql = readSql(
+  new URL(
+    './sql/legacy-method-removal/insert-catch-without-method.sql',
+    import.meta.url,
+  ),
+);
 
 test('removing record-level method preserves catches and every related table', async () => {
   const db = new DatabaseSync(':memory:');
-  db.exec('PRAGMA foreign_keys=ON');
+  db.exec(enableForeignKeysSql);
   try {
     for (const file of (await readdir('drizzle'))
       .filter((f) => f.endsWith('.sql') && f < '0011')
       .sort())
       db.exec(await readFile(`drizzle/${file}`, 'utf8'));
-    db.exec(`INSERT INTO profiles(user_id,display_name) VALUES ('owner','釣り人');
-      INSERT INTO catches(id,date,location,species,count,method,memo,owner_id) VALUES (1,'2026-11-08','港','アジ',2,'削除対象','残すメモ','owner');
-      INSERT INTO catch_fish(catch_id,species,count,sort_order) VALUES (1,'アジ',2,0);
-      INSERT INTO catch_likes(catch_id,user_id) VALUES (1,'owner');
-      UPDATE photo_storage_settings SET initialized=1 WHERE id=1;
-      INSERT INTO photo_storage_objects(object_key,owner_id,catch_id,byte_size,state,created_at) VALUES ('photo','owner',1,42,'reserved','2026-11-08');
-      INSERT INTO catch_photos(catch_id,object_key,content_type,created_at,species) VALUES (1,'photo','image/jpeg','2026-11-08','アジ');
-      UPDATE photo_storage_objects SET state='stored' WHERE object_key='photo';
-      INSERT INTO gear_sets(id,owner_id,name,method,gear_json) VALUES (1,'owner','基本セット','残すセットの釣り方','[]');
-      INSERT INTO catch_combinations(catch_id,set_id,set_name,method,gear_json,species_json,signature,sort_order) VALUES (1,1,'基本セット','残す組み合わせの釣り方','[]','["アジ"]','sig',0);`);
+    db.exec(seedMethodEraDataSql);
     const tables = db
-      .prepare(
-        "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'",
-      )
+      .prepare(listTableNamesSql)
       .all()
       .map((r) => r.name);
     const snapshot = () =>
@@ -33,7 +60,7 @@ test('removing record-level method preserves catches and every related table', a
         tables.map((table) => [
           table,
           db
-            .prepare(`SELECT * FROM ${table} ORDER BY rowid`)
+            .prepare(renderSql(dumpTableSql, { table }))
             .all()
             .map((row) => {
               const value = { ...row };
@@ -47,21 +74,16 @@ test('removing record-level method preserves catches and every related table', a
     assert.deepEqual(snapshot(), before);
     assert.equal(
       db
-        .prepare('PRAGMA table_info(catches)')
+        .prepare(listCatchColumnsSql)
         .all()
         .some((r) => r.name === 'method'),
       false,
     );
-    assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
-    assert.equal(
-      db.prepare('PRAGMA integrity_check').get().integrity_check,
-      'ok',
-    );
-    assert.throws(() => db.prepare('SELECT method FROM catches'));
+    assert.deepEqual(db.prepare(foreignKeyCheckSql).all(), []);
+    assert.equal(db.prepare(integrityCheckSql).get().integrity_check, 'ok');
+    assert.throws(() => db.prepare(readCatchMethodsSql));
     // New writes work once the column is physically gone, without a rebuild.
-    db.exec(
-      "INSERT INTO catches(date,location,species,count,owner_id) VALUES ('2026-11-09','海','サバ',1,'owner')",
-    );
+    db.exec(insertCatchWithoutMethodSql);
   } finally {
     db.close();
   }

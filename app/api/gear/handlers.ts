@@ -4,6 +4,7 @@ import { authenticate, ensureProfile, json, apiError } from '../access';
 import { getDb } from '../catches/db';
 import { gearInput, ownGear } from './storage';
 import { gearLimits } from '../../gear';
+import createGearSql from '../../sql/gear/create-gear.sql?raw';
 
 export async function GET(req: Request) {
   try {
@@ -20,9 +21,7 @@ export async function POST(req: Request) {
       v = gearInput(await readJson(req, vCreateGearBody));
     await ensureProfile(user);
     const r = await getDb()
-      .prepare(
-        'INSERT INTO gear (owner_id,kind,name,manufacturer,model,spec,memo,favorite,retired) SELECT ?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM gear WHERE owner_id=?)<?',
-      )
+      .prepare(createGearSql)
       .bind(
         user.userId,
         v.kind,

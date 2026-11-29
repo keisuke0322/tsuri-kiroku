@@ -16,6 +16,10 @@ import {
   discardPhoto,
   retryPhotoCleanup,
 } from '../../photo-storage';
+import findCatchFishIdSql from '../../../../sql/catches/find-catch-fish-id.sql?raw';
+import insertCatchPhotoSql from '../../../../sql/catches/insert-catch-photo.sql?raw';
+import markUploadStoredSql from '../../../../sql/photos/mark-upload-stored.sql?raw';
+import setUploadedFeaturedPhotoSql from '../../../../sql/catches/set-uploaded-featured-photo.sql?raw';
 
 export async function POST(
   req: Request,
@@ -45,10 +49,7 @@ export async function POST(
       return json({ error: '写真を選んでください。' }, 400);
     if (
       !species ||
-      !(await db
-        .prepare('SELECT id FROM catch_fish WHERE catch_id=? AND species=?')
-        .bind(id, species)
-        .first())
+      !(await db.prepare(findCatchFishIdSql).bind(id, species).first())
     ) {
       return json({ error: '写真の魚種を選んでください。' }, 400);
     }
@@ -79,21 +80,10 @@ export async function POST(
       // One D1 transaction: photo + featured image + reservation finalization.
       const saved = await db.batch([
         db
-          .prepare(
-            'INSERT INTO catch_photos (catch_id,object_key,content_type,created_at,species) VALUES (?,?,?,?,?)',
-          )
+          .prepare(insertCatchPhotoSql)
           .bind(id, key, type, new Date().toISOString(), species),
-        db
-          .prepare(
-            `UPDATE catches SET featured_photo_id=(SELECT id FROM catch_photos WHERE object_key=?)
-          WHERE id=? AND (?=1 OR featured_photo_id IS NULL)`,
-          )
-          .bind(key, id, featured ? 1 : 0),
-        db
-          .prepare(
-            "UPDATE photo_storage_objects SET state='stored' WHERE object_key=? AND state='reserved'",
-          )
-          .bind(key),
+        db.prepare(setUploadedFeaturedPhotoSql).bind(key, id, featured ? 1 : 0),
+        db.prepare(markUploadStoredSql).bind(key),
       ]);
       const photoId = Number(saved[0].meta.last_row_id);
       return json(

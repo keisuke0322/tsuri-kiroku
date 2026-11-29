@@ -4,6 +4,8 @@ import { authenticate, json, apiError } from '../../access';
 import { getDb } from '../../catches/db';
 import { setInput } from '../../gear/storage';
 import { validId } from '../../catches/photos';
+import findOwnedSetIdSql from '../../../sql/gear/find-owned-set-id.sql?raw';
+import updateGearSetSql from '../../../sql/gear/update-gear-set.sql?raw';
 
 export async function PUT(
   req: Request,
@@ -14,7 +16,7 @@ export async function PUT(
       id = validId((await ctx.params).id);
     if (!id) return json({ error: 'セットが見つかりません。' }, 404);
     const owned = await getDb()
-      .prepare('SELECT id FROM gear_sets WHERE id=? AND owner_id=?')
+      .prepare(findOwnedSetIdSql)
       .bind(id, user.userId)
       .first();
     if (!owned) return json({ error: 'セットが見つかりません。' }, 404);
@@ -23,9 +25,7 @@ export async function PUT(
       user.userId,
     );
     const r = await getDb()
-      .prepare(
-        'UPDATE gear_sets SET name=?,target_species=?,method=?,gear_json=?,favorite=?,retired=? WHERE id=? AND owner_id=?',
-      )
+      .prepare(updateGearSetSql)
       .bind(
         v.name,
         v.targetSpecies,

@@ -10,6 +10,14 @@ import {
   type GearSnapshot,
   type Combination,
 } from '../../gear';
+import combinationValuesSql from '../../sql/gear/combination-values.sql?raw';
+import deleteCatchCombinationsSql from '../../sql/gear/delete-catch-combinations.sql?raw';
+import findOwnedGearIdsSql from '../../sql/gear/find-owned-gear-ids.sql?raw';
+import insertCatchCombinationsSql from '../../sql/gear/insert-catch-combinations.sql?raw';
+import listOwnedGearIdsSql from '../../sql/gear/list-owned-gear-ids.sql?raw';
+import listOwnedGearSetsSql from '../../sql/gear/list-owned-gear-sets.sql?raw';
+import listOwnedGearSql from '../../sql/gear/list-owned-gear.sql?raw';
+import listOwnedSetIdsSql from '../../sql/gear/list-owned-set-ids.sql?raw';
 
 function object(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value))
@@ -58,12 +66,7 @@ export function gearInput(value: unknown) {
 }
 
 export async function ownGear(owner: string): Promise<Gear[]> {
-  const rows = await getDb()
-    .prepare(
-      'SELECT id,kind,name,manufacturer,model,spec,memo,favorite,retired FROM gear WHERE owner_id=? ORDER BY favorite DESC,name,id',
-    )
-    .bind(owner)
-    .all<Gear>();
+  const rows = await getDb().prepare(listOwnedGearSql).bind(owner).all<Gear>();
   return rows.results.map((g) => ({
     ...g,
     favorite: !!g.favorite,
@@ -73,9 +76,7 @@ export async function ownGear(owner: string): Promise<Gear[]> {
 
 export async function ownSets(owner: string): Promise<GearSet[]> {
   const rows = await getDb()
-    .prepare(
-      'SELECT id,name,target_species AS targetSpecies,method,gear_json,favorite,retired FROM gear_sets WHERE owner_id=? ORDER BY favorite DESC,name,id',
-    )
+    .prepare(listOwnedGearSetsSql)
     .bind(owner)
     .all<Omit<GearSet, 'gear'> & { gear_json: string }>();
   return rows.results.map(({ gear_json, ...s }) => ({
@@ -107,7 +108,9 @@ async function gearSnapshots(
   } else if (ids.length) {
     const found = await getDb()
       .prepare(
-        `SELECT id FROM gear WHERE owner_id=? AND id IN (${ids.map(() => '?').join(',')})`,
+        findOwnedGearIdsSql.replace('{{ids}}', () =>
+          ids.map(() => '?').join(','),
+        ),
       )
       .bind(owner, ...ids)
       .all<{ id: number }>();
@@ -140,11 +143,11 @@ export async function combinationsInput(
   if (value.length === 0) return [];
   const db = getDb();
   const setRows = await db
-    .prepare('SELECT id FROM gear_sets WHERE owner_id=?')
+    .prepare(listOwnedSetIdsSql)
     .bind(owner)
     .all<{ id: number }>();
   const gearRows = await db
-    .prepare('SELECT id FROM gear WHERE owner_id=?')
+    .prepare(listOwnedGearIdsSql)
     .bind(owner)
     .all<{ id: number }>();
   const sets = new Set(setRows.results.map((s) => s.id));
@@ -179,9 +182,7 @@ export function combinationStatements(
 ) {
   if (combinations === undefined) return [];
   const db = getDb();
-  const statements = [
-    db.prepare('DELETE FROM catch_combinations WHERE catch_id=?').bind(catchId),
-  ];
+  const statements = [db.prepare(deleteCatchCombinationsSql).bind(catchId)];
   // Eight bindings per row: batches of ten stay under D1's 100-parameter limit
   // and leave room for fish/photo queries within the free invocation budget.
   for (let start = 0; start < combinations.length; start += 10) {
@@ -189,7 +190,9 @@ export function combinationStatements(
     statements.push(
       db
         .prepare(
-          `INSERT INTO catch_combinations (catch_id,set_id,set_name,method,gear_json,species_json,signature,sort_order) VALUES ${group.map(() => '(?,?,?,?,?,?,?,?)').join(',')}`,
+          insertCatchCombinationsSql.replace('{{rows}}', () =>
+            group.map(() => combinationValuesSql.trim()).join(','),
+          ),
         )
         .bind(
           ...group.flatMap((c, index) => [

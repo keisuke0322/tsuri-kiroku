@@ -3,6 +3,8 @@ import { vUpdateSpotBody } from '../../../../lib/api/generated/valibot.gen';
 import { getDb } from '../../catches/db';
 import { authenticate, json, apiError, ApiError } from '../../access';
 import { parsePosition } from '../../../fishing-position';
+import findOwnedSpotIdSql from '../../../sql/spots/find-owned-spot-id.sql?raw';
+import updateSpotSql from '../../../sql/spots/update-spot.sql?raw';
 
 export async function PUT(
   req: Request,
@@ -15,7 +17,7 @@ export async function PUT(
     if (!Number.isSafeInteger(id) || id < 1)
       throw new ApiError(400, '釣り場を確認してください。');
     const old = await db
-      .prepare('SELECT id FROM fishing_spots WHERE id=? AND owner_id=?')
+      .prepare(findOwnedSpotIdSql)
       .bind(id, user.userId)
       .first();
     if (!old) throw new ApiError(404, '釣り場が見つかりません。');
@@ -33,9 +35,7 @@ export async function PUT(
     )
       throw new ApiError(400, '釣り場名・位置を確認してください。');
     await db
-      .prepare(
-        'UPDATE fishing_spots SET name=?,latitude=?,longitude=?,favorite=? WHERE id=? AND owner_id=?',
-      )
+      .prepare(updateSpotSql)
       .bind(
         name,
         position.latitude,
