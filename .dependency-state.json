@@ -153,11 +153,11 @@
   },
   "lastDevelopmentValidation": {
     "environment": "staging",
-    "sha": "d3b7920625e39a73828d4b3a7f07091eaf6584d0",
-    "runId": "46211957925",
+    "sha": "af375b262d0cb8085f76588ca254d6e6596d4c6a",
+    "runId": "46213297840",
     "runAttempt": "1",
-    "actionsUrl": "https://github.com/keisuke0322/tsuri-kiroku/actions/runs/46211957925/attempts/1",
-    "builtAt": "2026-11-29T01:39:13.826Z",
+    "actionsUrl": "https://github.com/keisuke0322/tsuri-kiroku/actions/runs/46213297840/attempts/1",
+    "builtAt": "2026-11-29T01:54:33.133Z",
     "release": null,
     "staging": null,
     "changedMigrations": [],
@@ -222,12 +222,12 @@
     ],
     "result": "success",
     "runtimeConfigSha256": "16e2c724bac5238a2873b8eef24c825648e8fb501cb68082bd90951318ad43f1",
-    "configSha256": "0bab621c15bf58e5c060b18c4f1bdf4a4dbbc6af6cc80bb3ac01e6b6f1fe6bee",
-    "deployedAt": "2026-11-29T01:40:49.202314Z",
-    "verifiedAt": "2026-11-29T01:48:51.329Z",
+    "configSha256": "ac0cb34a852f37198771266a92e80a14c8ba422d05abe5470cfb775b1851487c",
+    "deployedAt": "2026-11-29T01:55:39.536982Z",
+    "verifiedAt": "2026-11-29T02:04:41.105Z",
     "cloudflare": {
-      "deploymentId": "9d9e43cc-7c67-446d-814d-ef6d344ddf9c",
-      "versionId": "9f3defcf-185c-44bc-ab01-f5214db70cff"
+      "deploymentId": "9be0c21c-0ffd-48dc-b7e4-26b99792ae25",
+      "versionId": "105472b2-9bca-4c18-99f3-59cb1793725f"
     },
     "appliedMigrations": [
       "0000_slim_matthew_murdock.sql",
@@ -243,7 +243,7 @@
       "0010_gear.sql",
       "0011_remove_legacy_method.sql"
     ],
-    "sourceTree": "9cf379aa93930c5a1109b3c1f4c79db52c8cc811"
+    "sourceTree": "c06807c5a534ad220b1ec2b90ee188d462ab532f"
   },
   "stagingReuses": {
     "17962536dca11703db8b2b84096ebd88a887de83": {
