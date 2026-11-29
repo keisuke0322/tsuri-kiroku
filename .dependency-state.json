@@ -153,18 +153,16 @@
   },
   "lastDevelopmentValidation": {
     "environment": "staging",
-    "sha": "af375b262d0cb8085f76588ca254d6e6596d4c6a",
-    "runId": "46213297840",
+    "sha": "823996b74b0a062ca102a6140ef239e52583a886",
+    "runId": "46214735120",
     "runAttempt": "1",
-    "actionsUrl": "https://github.com/keisuke0322/tsuri-kiroku/actions/runs/46213297840/attempts/1",
+    "actionsUrl": "https://github.com/keisuke0322/tsuri-kiroku/actions/runs/46214735120/attempts/1",
     "builtAt": "2026-11-29T01:54:33.133Z",
     "release": null,
     "staging": null,
     "changedMigrations": [],
     "pr": null,
-    "sourceIssues": [
-      "Refs #154\n"
-    ],
+    "sourceIssues": [],
     "toolchain": {
       "node": "v24.22.3",
       "packageManager": "pnpm@11.25.0"
@@ -223,8 +221,102 @@
     "result": "success",
     "runtimeConfigSha256": "16e2c724bac5238a2873b8eef24c825648e8fb501cb68082bd90951318ad43f1",
     "configSha256": "ac0cb34a852f37198771266a92e80a14c8ba422d05abe5470cfb775b1851487c",
-    "deployedAt": "2026-11-29T01:55:39.536982Z",
-    "verifiedAt": "2026-11-29T02:04:41.105Z",
+    "preparedConfigSha256": "19b4ae1146c1f7c8e9fb0750071f18269b719cc94f75a858de438aa5718d6f88",
+    "sourceTree": "c06807c5a534ad220b1ec2b90ee188d462ab532f",
+    "reusedFrom": {
+      "environment": "staging",
+      "sha": "af375b262d0cb8085f76588ca254d6e6596d4c6a",
+      "runId": "46213297840",
+      "runAttempt": "1",
+      "actionsUrl": "https://github.com/keisuke0322/tsuri-kiroku/actions/runs/46213297840/attempts/1",
+      "builtAt": "2026-11-29T01:54:33.133Z",
+      "release": null,
+      "staging": null,
+      "changedMigrations": [],
+      "pr": null,
+      "sourceIssues": [
+        "Refs #154\n"
+      ],
+      "toolchain": {
+        "node": "v24.22.3",
+        "packageManager": "pnpm@11.25.0"
+      },
+      "lockfileSha256": "8746d64fc0be86a350ca8f3809b73d12ca85420ebfe31dfea8829871ab0eca17",
+      "migrations": [
+        {
+          "name": "0000_slim_matthew_murdock.sql",
+          "sha256": "005197da4f935fedb40beba1cb9006db8d7c4cd566967cb98c9ddc61e9821706"
+        },
+        {
+          "name": "0001_cloudy_glorian.sql",
+          "sha256": "ec94b53e6af33daed76f69d44b9f303f159f00ff7275089de7c469d161fd0b50"
+        },
+        {
+          "name": "0002_dizzy_greymalkin.sql",
+          "sha256": "3d67665474d0b1783383f83e0be2f8bf12f4b78aa4e66d50534cf100da836d25"
+        },
+        {
+          "name": "0003_green_lily_hollister.sql",
+          "sha256": "05bc4749c9d4c270004505587fadf2e3dd20b7eaf61f8602a674cdd488cad274"
+        },
+        {
+          "name": "0004_mushy_frightful_four.sql",
+          "sha256": "02b259510752a9148bb7d5965b0c9d1e6a75126238593b499a4f9bdf20c8dde5"
+        },
+        {
+          "name": "0005_photo_storage.sql",
+          "sha256": "1b0e27e3588e6554eab31375a308b26e3b6c13867407b16c7fe48779e25c4724"
+        },
+        {
+          "name": "0006_fishing_map.sql",
+          "sha256": "37a49a485f75024a6ccc54a1f1d5b64b14fb0d4d795a311fe0573d956eac1378"
+        },
+        {
+          "name": "0007_location_visibility.sql",
+          "sha256": "9f1f5dc4e20a29317c9c82f60ca6436a3da9b7739936cf970acc3f4b59a70533"
+        },
+        {
+          "name": "0008_guest_public.sql",
+          "sha256": "a3db70240dc4ef73f13698f975ef5c6deb7bc8af6ed1e55a7f9351cdc01f6527"
+        },
+        {
+          "name": "0009_remove_guest_public.sql",
+          "sha256": "9a40220523226bc4baec4f196dbd526f88c11d2848c23786ff3a11b97a4712ee"
+        },
+        {
+          "name": "0010_gear.sql",
+          "sha256": "03f2e7dcbafcc4b23451e32926b99ace33ceb3a02407d5481258fd6db8df72d7"
+        },
+        {
+          "name": "0011_remove_legacy_method.sql",
+          "sha256": "c656e37d9f44956d695415b0fa3dcf688e33ced6c7f2c9fc2f1bbd4bb5424330"
+        }
+      ],
+      "result": "success",
+      "runtimeConfigSha256": "16e2c724bac5238a2873b8eef24c825648e8fb501cb68082bd90951318ad43f1",
+      "configSha256": "ac0cb34a852f37198771266a92e80a14c8ba422d05abe5470cfb775b1851487c",
+      "deployedAt": "2026-11-29T01:55:39.536982Z",
+      "verifiedAt": "2026-11-29T02:04:41.105Z",
+      "cloudflare": {
+        "deploymentId": "9be0c21c-0ffd-48dc-b7e4-26b99792ae25",
+        "versionId": "105472b2-9bca-4c18-99f3-59cb1793725f"
+      },
+      "appliedMigrations": [
+        "0000_slim_matthew_murdock.sql",
+        "0001_cloudy_glorian.sql",
+        "0002_dizzy_greymalkin.sql",
+        "0003_green_lily_hollister.sql",
+        "0004_mushy_frightful_four.sql",
+        "0005_photo_storage.sql",
+        "0006_fishing_map.sql",
+        "0007_location_visibility.sql",
+        "0008_guest_public.sql",
+        "0009_remove_guest_public.sql",
+        "0010_gear.sql",
+        "0011_remove_legacy_method.sql"
+      ],
+      "sourceTree": "c06807c5a534ad220b1ec2b90ee188d462ab532f"
+    },
     "cloudflare": {
       "deploymentId": "9be0c21c-0ffd-48dc-b7e4-26b99792ae25",
       "versionId": "105472b2-9bca-4c18-99f3-59cb1793725f"
@@ -243,7 +335,8 @@
       "0010_gear.sql",
       "0011_remove_legacy_method.sql"
     ],
-    "sourceTree": "c06807c5a534ad220b1ec2b90ee188d462ab532f"
+    "verifiedAt": "2026-11-29T02:14:07.958Z",
+    "deployedAt": "2026-11-29T01:55:39.536982Z"
   },
   "stagingReuses": {
     "17962536dca11703db8b2b84096ebd88a887de83": {
@@ -1519,6 +1612,193 @@
       ],
       "verifiedAt": "2026-11-29T01:24:32.085Z",
       "deployedAt": "2026-11-28T16:56:03.285909Z"
+    },
+    "823996b74b0a062ca102a6140ef239e52583a886": {
+      "environment": "staging",
+      "sha": "823996b74b0a062ca102a6140ef239e52583a886",
+      "runId": "46214735120",
+      "runAttempt": "1",
+      "actionsUrl": "https://github.com/keisuke0322/tsuri-kiroku/actions/runs/46214735120/attempts/1",
+      "builtAt": "2026-11-29T01:54:33.133Z",
+      "release": null,
+      "staging": null,
+      "changedMigrations": [],
+      "pr": null,
+      "sourceIssues": [],
+      "toolchain": {
+        "node": "v24.22.3",
+        "packageManager": "pnpm@11.25.0"
+      },
+      "lockfileSha256": "8746d64fc0be86a350ca8f3809b73d12ca85420ebfe31dfea8829871ab0eca17",
+      "migrations": [
+        {
+          "name": "0000_slim_matthew_murdock.sql",
+          "sha256": "005197da4f935fedb40beba1cb9006db8d7c4cd566967cb98c9ddc61e9821706"
+        },
+        {
+          "name": "0001_cloudy_glorian.sql",
+          "sha256": "ec94b53e6af33daed76f69d44b9f303f159f00ff7275089de7c469d161fd0b50"
+        },
+        {
+          "name": "0002_dizzy_greymalkin.sql",
+          "sha256": "3d67665474d0b1783383f83e0be2f8bf12f4b78aa4e66d50534cf100da836d25"
+        },
+        {
+          "name": "0003_green_lily_hollister.sql",
+          "sha256": "05bc4749c9d4c270004505587fadf2e3dd20b7eaf61f8602a674cdd488cad274"
+        },
+        {
+          "name": "0004_mushy_frightful_four.sql",
+          "sha256": "02b259510752a9148bb7d5965b0c9d1e6a75126238593b499a4f9bdf20c8dde5"
+        },
+        {
+          "name": "0005_photo_storage.sql",
+          "sha256": "1b0e27e3588e6554eab31375a308b26e3b6c13867407b16c7fe48779e25c4724"
+        },
+        {
+          "name": "0006_fishing_map.sql",
+          "sha256": "37a49a485f75024a6ccc54a1f1d5b64b14fb0d4d795a311fe0573d956eac1378"
+        },
+        {
+          "name": "0007_location_visibility.sql",
+          "sha256": "9f1f5dc4e20a29317c9c82f60ca6436a3da9b7739936cf970acc3f4b59a70533"
+        },
+        {
+          "name": "0008_guest_public.sql",
+          "sha256": "a3db70240dc4ef73f13698f975ef5c6deb7bc8af6ed1e55a7f9351cdc01f6527"
+        },
+        {
+          "name": "0009_remove_guest_public.sql",
+          "sha256": "9a40220523226bc4baec4f196dbd526f88c11d2848c23786ff3a11b97a4712ee"
+        },
+        {
+          "name": "0010_gear.sql",
+          "sha256": "03f2e7dcbafcc4b23451e32926b99ace33ceb3a02407d5481258fd6db8df72d7"
+        },
+        {
+          "name": "0011_remove_legacy_method.sql",
+          "sha256": "c656e37d9f44956d695415b0fa3dcf688e33ced6c7f2c9fc2f1bbd4bb5424330"
+        }
+      ],
+      "result": "success",
+      "runtimeConfigSha256": "16e2c724bac5238a2873b8eef24c825648e8fb501cb68082bd90951318ad43f1",
+      "configSha256": "ac0cb34a852f37198771266a92e80a14c8ba422d05abe5470cfb775b1851487c",
+      "preparedConfigSha256": "19b4ae1146c1f7c8e9fb0750071f18269b719cc94f75a858de438aa5718d6f88",
+      "sourceTree": "c06807c5a534ad220b1ec2b90ee188d462ab532f",
+      "reusedFrom": {
+        "environment": "staging",
+        "sha": "af375b262d0cb8085f76588ca254d6e6596d4c6a",
+        "runId": "46213297840",
+        "runAttempt": "1",
+        "actionsUrl": "https://github.com/keisuke0322/tsuri-kiroku/actions/runs/46213297840/attempts/1",
+        "builtAt": "2026-11-29T01:54:33.133Z",
+        "release": null,
+        "staging": null,
+        "changedMigrations": [],
+        "pr": null,
+        "sourceIssues": [
+          "Refs #154\n"
+        ],
+        "toolchain": {
+          "node": "v24.22.3",
+          "packageManager": "pnpm@11.25.0"
+        },
+        "lockfileSha256": "8746d64fc0be86a350ca8f3809b73d12ca85420ebfe31dfea8829871ab0eca17",
+        "migrations": [
+          {
+            "name": "0000_slim_matthew_murdock.sql",
+            "sha256": "005197da4f935fedb40beba1cb9006db8d7c4cd566967cb98c9ddc61e9821706"
+          },
+          {
+            "name": "0001_cloudy_glorian.sql",
+            "sha256": "ec94b53e6af33daed76f69d44b9f303f159f00ff7275089de7c469d161fd0b50"
+          },
+          {
+            "name": "0002_dizzy_greymalkin.sql",
+            "sha256": "3d67665474d0b1783383f83e0be2f8bf12f4b78aa4e66d50534cf100da836d25"
+          },
+          {
+            "name": "0003_green_lily_hollister.sql",
+            "sha256": "05bc4749c9d4c270004505587fadf2e3dd20b7eaf61f8602a674cdd488cad274"
+          },
+          {
+            "name": "0004_mushy_frightful_four.sql",
+            "sha256": "02b259510752a9148bb7d5965b0c9d1e6a75126238593b499a4f9bdf20c8dde5"
+          },
+          {
+            "name": "0005_photo_storage.sql",
+            "sha256": "1b0e27e3588e6554eab31375a308b26e3b6c13867407b16c7fe48779e25c4724"
+          },
+          {
+            "name": "0006_fishing_map.sql",
+            "sha256": "37a49a485f75024a6ccc54a1f1d5b64b14fb0d4d795a311fe0573d956eac1378"
+          },
+          {
+            "name": "0007_location_visibility.sql",
+            "sha256": "9f1f5dc4e20a29317c9c82f60ca6436a3da9b7739936cf970acc3f4b59a70533"
+          },
+          {
+            "name": "0008_guest_public.sql",
+            "sha256": "a3db70240dc4ef73f13698f975ef5c6deb7bc8af6ed1e55a7f9351cdc01f6527"
+          },
+          {
+            "name": "0009_remove_guest_public.sql",
+            "sha256": "9a40220523226bc4baec4f196dbd526f88c11d2848c23786ff3a11b97a4712ee"
+          },
+          {
+            "name": "0010_gear.sql",
+            "sha256": "03f2e7dcbafcc4b23451e32926b99ace33ceb3a02407d5481258fd6db8df72d7"
+          },
+          {
+            "name": "0011_remove_legacy_method.sql",
+            "sha256": "c656e37d9f44956d695415b0fa3dcf688e33ced6c7f2c9fc2f1bbd4bb5424330"
+          }
+        ],
+        "result": "success",
+        "runtimeConfigSha256": "16e2c724bac5238a2873b8eef24c825648e8fb501cb68082bd90951318ad43f1",
+        "configSha256": "ac0cb34a852f37198771266a92e80a14c8ba422d05abe5470cfb775b1851487c",
+        "deployedAt": "2026-11-29T01:55:39.536982Z",
+        "verifiedAt": "2026-11-29T02:04:41.105Z",
+        "cloudflare": {
+          "deploymentId": "9be0c21c-0ffd-48dc-b7e4-26b99792ae25",
+          "versionId": "105472b2-9bca-4c18-99f3-59cb1793725f"
+        },
+        "appliedMigrations": [
+          "0000_slim_matthew_murdock.sql",
+          "0001_cloudy_glorian.sql",
+          "0002_dizzy_greymalkin.sql",
+          "0003_green_lily_hollister.sql",
+          "0004_mushy_frightful_four.sql",
+          "0005_photo_storage.sql",
+          "0006_fishing_map.sql",
+          "0007_location_visibility.sql",
+          "0008_guest_public.sql",
+          "0009_remove_guest_public.sql",
+          "0010_gear.sql",
+          "0011_remove_legacy_method.sql"
+        ],
+        "sourceTree": "c06807c5a534ad220b1ec2b90ee188d462ab532f"
+      },
+      "cloudflare": {
+        "deploymentId": "9be0c21c-0ffd-48dc-b7e4-26b99792ae25",
+        "versionId": "105472b2-9bca-4c18-99f3-59cb1793725f"
+      },
+      "appliedMigrations": [
+        "0000_slim_matthew_murdock.sql",
+        "0001_cloudy_glorian.sql",
+        "0002_dizzy_greymalkin.sql",
+        "0003_green_lily_hollister.sql",
+        "0004_mushy_frightful_four.sql",
+        "0005_photo_storage.sql",
+        "0006_fishing_map.sql",
+        "0007_location_visibility.sql",
+        "0008_guest_public.sql",
+        "0009_remove_guest_public.sql",
+        "0010_gear.sql",
+        "0011_remove_legacy_method.sql"
+      ],
+      "verifiedAt": "2026-11-29T02:14:07.958Z",
+      "deployedAt": "2026-11-29T01:55:39.536982Z"
     }
   }
 }
