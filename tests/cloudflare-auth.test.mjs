@@ -9,9 +9,82 @@ import vm from 'node:vm';
 import ts from 'typescript';
 import * as jose from 'jose';
 import * as valibot from 'valibot';
+import { readSql } from '../scripts/read-sql.mjs';
+
+const enableForeignKeysSql = readSql(
+  new URL('./sql/common/enable-foreign-keys.sql', import.meta.url),
+);
+const beginSql = readSql(new URL('./sql/common/begin.sql', import.meta.url));
+const commitSql = readSql(new URL('./sql/common/commit.sql', import.meta.url));
+const rollbackSql = readSql(
+  new URL('./sql/common/rollback.sql', import.meta.url),
+);
+const countSessionsSql = readSql(
+  new URL('./sql/auth/count-sessions.sql', import.meta.url),
+);
+const expireOauthTransactionsSql = readSql(
+  new URL('./sql/auth/expire-oauth-transactions.sql', import.meta.url),
+);
+const readProfileDisplayNameSql = readSql(
+  new URL('./sql/auth/read-profile-display-name.sql', import.meta.url),
+);
+const findSessionByHashSql = readSql(
+  new URL('./sql/auth/find-session-by-hash.sql', import.meta.url),
+);
+const countCatchesSql = readSql(
+  new URL('./sql/auth/count-catches.sql', import.meta.url),
+);
+const listCatchesSql = readSql(
+  new URL('./sql/common/list-catches.sql', import.meta.url),
+);
+const listCatchFishSql = readSql(
+  new URL('./sql/auth/list-catch-fish.sql', import.meta.url),
+);
+const findCatchLengthSql = readSql(
+  new URL('./sql/auth/find-catch-length.sql', import.meta.url),
+);
+const findFeaturedPhotoIdSql = readSql(
+  new URL('./sql/auth/find-featured-photo-id.sql', import.meta.url),
+);
+const listCatchColumnsSql = readSql(
+  new URL('./sql/common/list-catch-columns.sql', import.meta.url),
+);
+const findPhotoSpeciesSql = readSql(
+  new URL('./sql/auth/find-photo-species.sql', import.meta.url),
+);
+const countLikesSql = readSql(
+  new URL('./sql/auth/count-likes.sql', import.meta.url),
+);
+const findCatchLatitudeSql = readSql(
+  new URL('./sql/auth/find-catch-latitude.sql', import.meta.url),
+);
+const findCatchLocationLabelSql = readSql(
+  new URL('./sql/auth/find-catch-location-label.sql', import.meta.url),
+);
+const countSpotsSql = readSql(
+  new URL('./sql/auth/count-spots.sql', import.meta.url),
+);
+const findCatchPositionSql = readSql(
+  new URL('./sql/auth/find-catch-position.sql', import.meta.url),
+);
+const findCatchSql = readSql(
+  new URL('./sql/auth/find-catch.sql', import.meta.url),
+);
+const clearPublicCoordinatesSql = readSql(
+  new URL('./sql/auth/clear-public-coordinates.sql', import.meta.url),
+);
+const countCatchCombinationsSql = readSql(
+  new URL('./sql/auth/count-catch-combinations.sql', import.meta.url),
+);
+const countCatchFishSql = readSql(
+  new URL('./sql/auth/count-catch-fish.sql', import.meta.url),
+);
+const expireSessionsSql = readSql(
+  new URL('./sql/auth/expire-sessions.sql', import.meta.url),
+);
 
 const sql = new DatabaseSync(':memory:');
-sql.exec('PRAGMA foreign_keys=ON');
+sql.exec(enableForeignKeysSql);
 for (const f of (await readdir('drizzle'))
   .filter((f) => f.endsWith('.sql'))
   .sort())
@@ -46,14 +119,14 @@ const db = {
     return s;
   },
   async batch(statements) {
-    sql.exec('BEGIN');
+    sql.exec(beginSql);
     try {
       const results = [];
       for (const s of statements) results.push(await s.execute());
-      sql.exec('COMMIT');
+      sql.exec(commitSql);
       return results;
     } catch (e) {
-      sql.exec('ROLLBACK');
+      sql.exec(rollbackSql);
       throw e;
     }
   },
@@ -192,6 +265,16 @@ async function rawModule(path) {
   if (m.status === 'linked') await m.evaluate();
   return m.namespace;
 }
+
+const { namedQueries } = await rawModule('app/sql/named-queries.ts');
+const selectFixture = `-- name: sessions\n${countSessionsSql}`;
+const readQuery = namedQueries(selectFixture);
+assert.equal(readQuery('sessions'), countSessionsSql);
+assert.throws(() => readQuery('missing'), /Missing SQL definition/);
+assert.throws(
+  () => namedQueries(`${selectFixture}\n${selectFixture}`),
+  /duplicate SQL definition/,
+);
 
 const auth = await module('app/auth.ts'),
   start = await module('app/api/auth/google/handlers.ts'),
@@ -366,11 +449,11 @@ assert.equal(exchangeRequests, 0);
 assert.match(r.headers.get('location'), /login_error/);
 r = await finish(f, await sign('wrong-nonce'));
 assert.match(r.headers.get('location'), /login_error/);
-assert.equal(sql.prepare('SELECT COUNT(*) n FROM auth_sessions').get().n, 0);
+assert.equal(sql.prepare(countSessionsSql).get().n, 0);
 await finish(f, await sign(f.nonce));
 assert.equal(exchangeRequests, 1, 'State is single use');
 f = await begin();
-sql.prepare('UPDATE oauth_transactions SET expires_at=0').run();
+sql.prepare(expireOauthTransactionsSql).run();
 r = await finish(f, await sign(f.nonce));
 assert.match(r.headers.get('location'), /login_error/);
 assert.equal(exchangeRequests, 1);
@@ -427,15 +510,11 @@ for (const [session, userId, canManageDemo] of [
 delete env.DEMO_OWNER_ID;
 delete env.GOOGLE_MAPS_API_KEY;
 assert.equal(
-  sql
-    .prepare('SELECT display_name FROM profiles WHERE user_id=?')
-    .get('google:owner').display_name,
+  sql.prepare(readProfileDisplayNameSql).get('google:owner').display_name,
   '高山 圭介',
 );
 assert.ok(
-  !sql
-    .prepare('SELECT token_hash FROM auth_sessions WHERE token_hash=?')
-    .get(owner.split('=')[1]),
+  !sql.prepare(findSessionByHashSql).get(owner.split('=')[1]),
   'Only hash is persisted',
 );
 const expired = await new jose.SignJWT({ nonce: 'n', email_verified: true })
@@ -480,12 +559,12 @@ const badInputs = [
   },
 ];
 for (const input of badInputs) {
-  const before = sql.prepare('SELECT COUNT(*) n FROM catches').get().n;
+  const before = sql.prepare(countCatchesSql).get().n;
   assert.equal(
     (await catches.POST(request('/api/catches', 'POST', input, owner))).status,
     400,
   );
-  assert.equal(sql.prepare('SELECT COUNT(*) n FROM catches').get().n, before);
+  assert.equal(sql.prepare(countCatchesSql).get().n, before);
 }
 const record = await catches.POST(
   request('/api/catches', 'POST', valid, owner),
@@ -494,8 +573,8 @@ assert.equal(record.status, 201);
 const { id } = await record.json();
 for (const input of badInputs) {
   const before = JSON.stringify({
-    catches: sql.prepare('SELECT * FROM catches').all(),
-    fish: sql.prepare('SELECT * FROM catch_fish').all(),
+    catches: sql.prepare(listCatchesSql).all(),
+    fish: sql.prepare(listCatchFishSql).all(),
   });
   assert.equal(
     (
@@ -508,8 +587,8 @@ for (const input of badInputs) {
   );
   assert.equal(
     JSON.stringify({
-      catches: sql.prepare('SELECT * FROM catches').all(),
-      fish: sql.prepare('SELECT * FROM catch_fish').all(),
+      catches: sql.prepare(listCatchesSql).all(),
+      fish: sql.prepare(listCatchFishSql).all(),
     }),
     before,
   );
@@ -528,10 +607,7 @@ assert.equal(
   ).status,
   200,
 );
-assert.equal(
-  sql.prepare('SELECT length FROM catches WHERE id=?').get(id).length,
-  0,
-);
+assert.equal(sql.prepare(findCatchLengthSql).get(id).length, 0);
 assert.equal(
   (
     await photoPost.POST(
@@ -561,8 +637,7 @@ const uploaded = await photoPost.POST(
 assert.equal(uploaded.status, 201);
 const photoId = (await uploaded.json()).id;
 assert.equal(
-  sql.prepare('SELECT featured_photo_id FROM catches WHERE id=?').get(id)
-    .featured_photo_id,
+  sql.prepare(findFeaturedPhotoIdSql).get(id).featured_photo_id,
   photoId,
 );
 const image = await photoGet.GET(
@@ -579,7 +654,7 @@ assert.equal(
 // The removed guest query cannot bypass authentication, and its DB column is gone.
 assert.ok(
   !sql
-    .prepare('PRAGMA table_info(catches)')
+    .prepare(listCatchColumnsSql)
     .all()
     .some((column) => column.name === 'guest_public'),
 );
@@ -673,8 +748,7 @@ async function uploadFishPhoto(species, featured = false) {
 const ajiPhoto = await (await uploadFishPhoto('アジ')).json(),
   sabaPhoto = await (await uploadFishPhoto('サバ', true)).json();
 assert.equal(
-  sql.prepare('SELECT featured_photo_id FROM catches WHERE id=?').get(multiId)
-    .featured_photo_id,
+  sql.prepare(findFeaturedPhotoIdSql).get(multiId).featured_photo_id,
   sabaPhoto.id,
 );
 const changed = {
@@ -695,15 +769,10 @@ assert.equal(
   200,
 );
 assert.equal(
-  sql.prepare('SELECT featured_photo_id FROM catches WHERE id=?').get(multiId)
-    .featured_photo_id,
+  sql.prepare(findFeaturedPhotoIdSql).get(multiId).featured_photo_id,
   ajiPhoto.id,
 );
-assert.equal(
-  sql.prepare('SELECT species FROM catch_photos WHERE id=?').get(ajiPhoto.id)
-    .species,
-  'サバ',
-);
+assert.equal(sql.prepare(findPhotoSpeciesSql).get(ajiPhoto.id).species, 'サバ');
 for (const method of ['PUT', 'DELETE'])
   assert.equal(
     (
@@ -737,21 +806,19 @@ for (let i = 0; i < 2; i++)
     ).status,
     200,
   );
-assert.equal(sql.prepare('SELECT COUNT(*) n FROM catch_likes').get().n, 1);
+assert.equal(sql.prepare(countLikesSql).get().n, 1);
 for (let i = 0; i < 2; i++)
   await likes.DELETE(
     request(`/api/catches/${id}/like`, 'DELETE', undefined, other),
     params(id),
   );
-assert.equal(sql.prepare('SELECT COUNT(*) n FROM catch_likes').get().n, 0);
+assert.equal(sql.prepare(countLikesSql).get().n, 0);
 await profile.PUT(
   request('/api/profile', 'PUT', { displayName: '釣り好き', bio: '海' }, owner),
 );
 await login();
 assert.equal(
-  sql
-    .prepare('SELECT display_name FROM profiles WHERE user_id=?')
-    .get('google:owner').display_name,
+  sql.prepare(readProfileDisplayNameSql).get('google:owner').display_name,
   '釣り好き',
 );
 const publicData = await (
@@ -838,13 +905,11 @@ assert.equal(
   200,
 );
 assert.equal(
-  sql
-    .prepare('SELECT latitude FROM catch_positions WHERE catch_id=?')
-    .get(mappedId).latitude,
+  sql.prepare(findCatchLatitudeSql).get(mappedId).latitude,
   point.latitude,
 );
 assert.equal(
-  sql.prepare('SELECT location FROM catches WHERE id=?').get(mappedId).location,
+  sql.prepare(findCatchLocationLabelSql).get(mappedId).location,
   multi.location,
 );
 const reused = await catches.POST(
@@ -860,7 +925,7 @@ const reused = await catches.POST(
   ),
 );
 assert.equal(reused.status, 201);
-assert.equal(sql.prepare('SELECT COUNT(*) n FROM fishing_spots').get().n, 1);
+assert.equal(sql.prepare(countSpotsSql).get().n, 1);
 for (const bad of [
   { ...point, latitude: 91 },
   { ...point, longitude: -181 },
@@ -906,9 +971,7 @@ assert.equal(
   200,
 );
 assert.equal(
-  sql
-    .prepare('SELECT latitude FROM catch_positions WHERE catch_id=?')
-    .get(mappedId).latitude,
+  sql.prepare(findCatchLatitudeSql).get(mappedId).latitude,
   point.latitude,
   'Older client edits preserve positions',
 );
@@ -931,10 +994,7 @@ assert.equal(
   ).status,
   200,
 );
-assert.equal(
-  sql.prepare('SELECT * FROM catch_positions WHERE catch_id=?').get(mappedId),
-  undefined,
-);
+assert.equal(sql.prepare(findCatchPositionSql).get(mappedId), undefined);
 // Issue #31: check real API responses for every viewer/visibility combination.
 const privacyRows = async (session) =>
   await (
@@ -1044,9 +1104,7 @@ assert.equal(
 assert.equal((await privacyRow(other)).locationHidden, true);
 assert.equal((await privacyRow(owner)).position.latitude, 36.123);
 for (const invalid of ['', null, 'public', 1, {}, []]) {
-  const before = JSON.stringify(
-    sql.prepare('SELECT * FROM catches WHERE id=?').get(privacyId),
-  );
+  const before = JSON.stringify(sql.prepare(findCatchSql).get(privacyId));
   assert.equal(
     (
       await catches.POST(
@@ -1075,9 +1133,7 @@ for (const invalid of ['', null, 'public', 1, {}, []]) {
     400,
   );
   assert.equal(
-    JSON.stringify(
-      sql.prepare('SELECT * FROM catches WHERE id=?').get(privacyId),
-    ),
+    JSON.stringify(sql.prepare(findCatchSql).get(privacyId)),
     before,
   );
 }
@@ -1096,11 +1152,7 @@ assert.equal(
   403,
 );
 // A legacy snapshot has no published area until the owner explicitly saves it.
-sql
-  .prepare(
-    "UPDATE catches SET location_visibility='area',public_latitude=NULL,public_longitude=NULL WHERE id=?",
-  )
-  .run(privacyId);
+sql.prepare(clearPublicCoordinatesSql).run(privacyId);
 assert.equal((await privacyRow(other)).position, null);
 assert.equal((await privacyRow(other)).publicArea, null);
 assert.equal((await privacyRow(other)).location, multi.location);
@@ -1180,10 +1232,7 @@ assert.equal(
   ).status,
   200,
 );
-assert.equal(
-  sql.prepare('SELECT * FROM catch_positions WHERE catch_id=?').get(reusedId),
-  undefined,
-);
+assert.equal(sql.prepare(findCatchPositionSql).get(reusedId), undefined);
 console.log(
   'Fishing map API passed: private coordinates/spots, CSRF, ownership, coordinate validation, reuse, favorites, immutable snapshots, legacy edits, clear and delete.',
 );
@@ -1481,12 +1530,7 @@ assert.equal(
   ).status,
   200,
 );
-assert.equal(
-  sql
-    .prepare('SELECT COUNT(*) n FROM catch_combinations WHERE catch_id=?')
-    .get(gearCatchId).n,
-  0,
-);
+assert.equal(sql.prepare(countCatchCombinationsSql).get(gearCatchId).n, 0);
 for (const combinations of [
   Array.from({ length: 21 }, () => combo),
   [{ ...combo, gear: [ownedGear, ownedGear] }],
@@ -1526,17 +1570,8 @@ assert.equal(
   'maximum fish/combination/gear counts can be stored together',
 );
 const maxId = (await maxResponse.json()).id;
-assert.equal(
-  sql
-    .prepare('SELECT COUNT(*) n FROM catch_combinations WHERE catch_id=?')
-    .get(maxId).n,
-  20,
-);
-assert.equal(
-  sql.prepare('SELECT COUNT(*) n FROM catch_fish WHERE catch_id=?').get(maxId)
-    .n,
-  20,
-);
+assert.equal(sql.prepare(countCatchCombinationsSql).get(maxId).n, 20);
+assert.equal(sql.prepare(countCatchFishSql).get(maxId).n, 20);
 assert.equal(
   (
     await send(
@@ -1698,7 +1733,7 @@ assert.equal(
   (await listCatches(request('/api/catches', 'GET', undefined, owner))).status,
   401,
 );
-sql.prepare('UPDATE auth_sessions SET expires_at=0').run();
+sql.prepare(expireSessionsSql).run();
 assert.equal(
   (await listCatches(request('/api/catches', 'GET', undefined, other))).status,
   401,

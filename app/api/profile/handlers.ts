@@ -3,6 +3,7 @@ import { readJson } from '../../../server/input';
 import { vUpdateProfileBody } from '../../../lib/api/generated/valibot.gen';
 import { authenticate, ensureProfile, json, apiError } from '../access';
 import { getDb } from '../catches/db';
+import { updateProfileSql } from '../../sql/queries';
 
 export async function GET(req: Request) {
   try {
@@ -42,7 +43,7 @@ export async function PUT(req: Request) {
       );
     await ensureProfile(user);
     await getDb()
-      .prepare('UPDATE profiles SET display_name=?,bio=? WHERE user_id=?')
+      .prepare(updateProfileSql)
       .bind(displayName, bio, user.userId)
       .run();
     return json<Profile>({ userId: user.userId, displayName, bio });

@@ -3,6 +3,53 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { readSql, renderSql } from './read-sql.mjs';
+
+const readSettingsSql = readSql(
+  new URL('./sql/photo-maintenance/read-settings.sql', import.meta.url),
+);
+const summarizeObjectsByStateSql = readSql(
+  new URL(
+    './sql/photo-maintenance/summarize-objects-by-state.sql',
+    import.meta.url,
+  ),
+);
+const listTopUsersSql = readSql(
+  new URL('./sql/photo-maintenance/list-top-users.sql', import.meta.url),
+);
+const pauseUploadsSql = readSql(
+  new URL('./sql/photo-maintenance/pause-uploads.sql', import.meta.url),
+);
+const readMaintenanceFlagSql = readSql(
+  new URL('./sql/photo-maintenance/read-maintenance-flag.sql', import.meta.url),
+);
+const listInterruptedUploadsSql = readSql(
+  new URL(
+    './sql/photo-maintenance/list-interrupted-uploads.sql',
+    import.meta.url,
+  ),
+);
+const markInterruptedObjectDeletingSql = readSql(
+  new URL(
+    './sql/photo-maintenance/mark-interrupted-object-deleting.sql',
+    import.meta.url,
+  ),
+);
+const removeDeletedObjectRecordsSql = readSql(
+  new URL(
+    './sql/photo-maintenance/remove-deleted-object-records.sql',
+    import.meta.url,
+  ),
+);
+const countInterruptedUploadsSql = readSql(
+  new URL(
+    './sql/photo-maintenance/count-interrupted-uploads.sql',
+    import.meta.url,
+  ),
+);
+const resumeInventorySql = readSql(
+  new URL('./sql/photo-maintenance/resume-inventory.sql', import.meta.url),
+);
 
 const exec = promisify(execFile);
 const args = process.argv.slice(2),
@@ -52,20 +99,16 @@ if (action === 'usage') {
   console.log(
     JSON.stringify(
       {
-        settings: await query('SELECT * FROM photo_storage_settings'),
-        states: await query(
-          'SELECT state,COUNT(*) objects,SUM(byte_size) bytes FROM photo_storage_objects GROUP BY state',
-        ),
-        users: await query(
-          'SELECT * FROM photo_storage_users ORDER BY used_bytes DESC LIMIT 50',
-        ),
+        settings: await query(readSettingsSql),
+        states: await query(summarizeObjectsByStateSql),
+        users: await query(listTopUsersSql),
       },
       null,
       2,
     ),
   );
 } else if (action === 'pause') {
-  await query('UPDATE photo_storage_settings SET maintenance=1 WHERE id=1');
+  await query(pauseUploadsSql);
   console.log(
     'New uploads paused. Existing writers must be stopped/drained before cleanup.',
   );
@@ -74,28 +117,18 @@ if (action === 'usage') {
     throw Error(
       'Stop/drain every upload writer first, then pass --quiesced. Age alone is not proof that a writer has stopped.',
     );
-  if (
-    !(
-      await query('SELECT maintenance FROM photo_storage_settings WHERE id=1')
-    )[0]?.maintenance
-  )
+  if (!(await query(readMaintenanceFlagSql))[0]?.maintenance)
     throw Error('Run pause before cleanup.');
   let deleted = 0;
   for (;;) {
-    const rows = await query(
-      "SELECT object_key FROM photo_storage_objects WHERE state IN ('reserved','deleting') LIMIT 100",
-    );
+    const rows = await query(listInterruptedUploadsSql);
     if (!rows.length) break;
     for (const row of rows) {
       const key = literal(row.object_key);
-      await query(
-        `UPDATE photo_storage_objects SET state='deleting' WHERE object_key=${key}`,
-      );
+      await query(renderSql(markInterruptedObjectDeletingSql, { key }));
       // A failed R2 delete throws before accounting is released; rerun to retry.
       await run(['r2', 'object', 'delete', `${bucket}/${row.object_key}`]);
-      await query(
-        `UPDATE catches SET featured_photo_id=(SELECT MIN(id) FROM catch_photos WHERE catch_id=catches.id AND object_key!=${key}) WHERE featured_photo_id IN (SELECT id FROM catch_photos WHERE object_key=${key}); DELETE FROM catch_photos WHERE object_key=${key}; DELETE FROM photo_storage_objects WHERE object_key=${key} AND state='deleting';`,
-      );
+      await query(renderSql(removeDeletedObjectRecordsSql, { key }));
       deleted++;
     }
   }
@@ -103,13 +136,9 @@ if (action === 'usage') {
     `Cleaned ${deleted} interrupted/failed uploads. Accounting remains charged until each R2 delete succeeds.`,
   );
 } else {
-  const pending = await query(
-    "SELECT COUNT(*) n FROM photo_storage_objects WHERE state IN ('reserved','deleting')",
-  );
+  const pending = await query(countInterruptedUploadsSql);
   if (pending[0]?.n) throw Error('Finish cleanup before resuming.');
-  await query(
-    "UPDATE photo_storage_objects SET inventory_seen=0 WHERE state='stored'; UPDATE photo_storage_settings SET maintenance=0,initialized=0,inventory_cursor=NULL WHERE id=1;",
-  );
+  await query(resumeInventorySql);
   console.log(
     'Uploads will resume after the next bounded inventory completes.',
   );

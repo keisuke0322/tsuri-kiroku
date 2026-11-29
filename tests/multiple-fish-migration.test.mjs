@@ -1,9 +1,35 @@
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { readFile } from 'node:fs/promises';
+import { readSql } from '../scripts/read-sql.mjs';
+
+const enableForeignKeysSql = readSql(
+  new URL('./sql/common/enable-foreign-keys.sql', import.meta.url),
+);
+const insertProfileSql = readSql(
+  new URL('./sql/multiple-fish/insert-profile.sql', import.meta.url),
+);
+const insertLegacyCatchSql = readSql(
+  new URL('./sql/multiple-fish/insert-legacy-catch.sql', import.meta.url),
+);
+const insertLegacyPhotoSql = readSql(
+  new URL('./sql/multiple-fish/insert-legacy-photo.sql', import.meta.url),
+);
+const readMigratedFishSql = readSql(
+  new URL('./sql/multiple-fish/read-migrated-fish.sql', import.meta.url),
+);
+const readMigratedPhotoSpeciesSql = readSql(
+  new URL(
+    './sql/multiple-fish/read-migrated-photo-species.sql',
+    import.meta.url,
+  ),
+);
+const readFeaturedPhotoIdSql = readSql(
+  new URL('./sql/common/read-featured-photo-id.sql', import.meta.url),
+);
 
 const db = new DatabaseSync(':memory:');
-db.exec('PRAGMA foreign_keys=ON');
+db.exec(enableForeignKeysSql);
 for (const name of [
   '0000_slim_matthew_murdock.sql',
   '0001_cloudy_glorian.sql',
@@ -16,14 +42,8 @@ for (const name of [
       '',
     ),
   );
-db.prepare('INSERT INTO profiles(user_id,display_name,bio) VALUES (?,?,?)').run(
-  'google:owner',
-  '釣り人',
-  '',
-);
-db.prepare(
-  'INSERT INTO catches(id,date,location,species,count,length,method,memo,created_at,owner_id) VALUES (?,?,?,?,?,?,?,?,?,?)',
-).run(
+db.prepare(insertProfileSql).run('google:owner', '釣り人', '');
+db.prepare(insertLegacyCatchSql).run(
   1,
   '2026-09-29',
   '海岸',
@@ -35,9 +55,13 @@ db.prepare(
   '2026-09-29T00:00:00Z',
   'google:owner',
 );
-db.prepare(
-  'INSERT INTO catch_photos(id,catch_id,object_key,content_type,created_at) VALUES (?,?,?,?,?)',
-).run(10, 1, 'catches/1/a', 'image/jpeg', '2026-09-29T00:00:00Z');
+db.prepare(insertLegacyPhotoSql).run(
+  10,
+  1,
+  'catches/1/a',
+  'image/jpeg',
+  '2026-09-29T00:00:00Z',
+);
 db.exec(
   (await readFile('drizzle/0004_mushy_frightful_four.sql', 'utf8')).replaceAll(
     '--> statement-breakpoint',
@@ -46,23 +70,12 @@ db.exec(
 );
 assert.deepEqual(
   {
-    ...db
-      .prepare(
-        'SELECT species,count,length,sort_order FROM catch_fish WHERE catch_id=1',
-      )
-      .get(),
+    ...db.prepare(readMigratedFishSql).get(),
   },
   { species: 'シロギス', count: 4, length: 21, sort_order: 0 },
 );
-assert.equal(
-  db.prepare('SELECT species FROM catch_photos WHERE id=10').get().species,
-  'シロギス',
-);
-assert.equal(
-  db.prepare('SELECT featured_photo_id FROM catches WHERE id=1').get()
-    .featured_photo_id,
-  10,
-);
+assert.equal(db.prepare(readMigratedPhotoSpeciesSql).get().species, 'シロギス');
+assert.equal(db.prepare(readFeaturedPhotoIdSql).get().featured_photo_id, 10);
 console.log(
   'Multiple-fish migration preserved the existing species, count, length and photo representative.',
 );

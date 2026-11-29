@@ -12,6 +12,18 @@ import { getDb, parseCatch } from '../db';
 import { validId } from '../photos';
 import { deleteCatchPhotos, retryPhotoCleanup } from '../photo-storage';
 import { authenticate, ownedCatch, json, apiError } from '../../access';
+import {
+  deleteCatchFishSql,
+  deleteCatchLikesSql,
+  deleteCatchPhotosSql,
+  deleteCatchSql,
+  findFeaturedPhotoIdSql,
+  insertCatchFishSql,
+  listCatchCombinationsSql,
+  listCatchPhotosSql,
+  updateCatchSql,
+  updatePhotoSpeciesSql,
+} from '../../../sql/queries';
 
 export async function PUT(
   req: Request,
@@ -35,9 +47,7 @@ export async function PUT(
     );
     if (combinations === undefined) {
       const rows = await getDb()
-        .prepare(
-          'SELECT * FROM catch_combinations WHERE catch_id=? ORDER BY sort_order',
-        )
+        .prepare(listCatchCombinationsSql)
         .bind(id)
         .all<CombinationRow>();
       combinations = rows.results.map(readCombination).map((c) => ({
@@ -49,9 +59,7 @@ export async function PUT(
     const position = await positionInput(body, user.userId);
     const db = getDb(),
       photos = await db
-        .prepare(
-          'SELECT id,species FROM catch_photos WHERE catch_id=? ORDER BY id',
-        )
+        .prepare(listCatchPhotosSql)
         .bind(id)
         .all<{ id: number; species: string | null }>();
     const assignments = new Map<number, string>();
@@ -91,7 +99,7 @@ export async function PUT(
     const featured = v.legacy
         ? ((
             await db
-              .prepare('SELECT featured_photo_id AS id FROM catches WHERE id=?')
+              .prepare(findFeaturedPhotoIdSql)
               .bind(id)
               .first<{ id: number | null }>()
           )?.id ?? null)
@@ -99,25 +107,19 @@ export async function PUT(
       first = v.fish[0];
     const statements = [
       ...combinationStatements(id, combinations),
-      db.prepare('DELETE FROM catch_fish WHERE catch_id=?').bind(id),
+      db.prepare(deleteCatchFishSql).bind(id),
       ...v.fish.map((fish, index) =>
         db
-          .prepare(
-            'INSERT INTO catch_fish (catch_id,species,count,length,sort_order) VALUES (?,?,?,?,?)',
-          )
+          .prepare(insertCatchFishSql)
           .bind(id, fish.species, fish.count, fish.length, index),
       ),
       ...photos.results.map((photo) =>
         db
-          .prepare(
-            'UPDATE catch_photos SET species=? WHERE id=? AND catch_id=?',
-          )
+          .prepare(updatePhotoSpeciesSql)
           .bind(assignments.get(photo.id), photo.id, id),
       ),
       db
-        .prepare(
-          'UPDATE catches SET date=?,location=?,species=?,count=?,length=?,memo=?,featured_photo_id=? WHERE id=? AND owner_id=?',
-        )
+        .prepare(updateCatchSql)
         .bind(
           v.date,
           v.location,
@@ -157,11 +159,9 @@ export async function DELETE(
     const db = getDb();
     await deleteCatchPhotos(id);
     await db.batch([
-      db.prepare('DELETE FROM catch_likes WHERE catch_id=?').bind(id),
-      db.prepare('DELETE FROM catch_photos WHERE catch_id=?').bind(id),
-      db
-        .prepare('DELETE FROM catches WHERE id=? AND owner_id=?')
-        .bind(id, user.userId),
+      db.prepare(deleteCatchLikesSql).bind(id),
+      db.prepare(deleteCatchPhotosSql).bind(id),
+      db.prepare(deleteCatchSql).bind(id, user.userId),
     ]);
     await retryPhotoCleanup();
     return json({ ok: true });

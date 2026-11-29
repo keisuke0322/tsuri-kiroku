@@ -1,0 +1,1 @@
+SELECT global_limit_bytes,user_limit_bytes FROM photo_storage_settings

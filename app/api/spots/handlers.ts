@@ -1,14 +1,13 @@
 import type { Spot } from '../../../lib/api/generated/types.gen';
 import { getDb } from '../catches/db';
 import { authenticate, json, apiError } from '../access';
+import { listOwnedSpotsSql } from '../../sql/queries';
 
 export async function GET(req: Request) {
   try {
     const user = await authenticate(req),
       rows = await getDb()
-        .prepare(
-          'SELECT id,name,latitude,longitude,favorite FROM fishing_spots WHERE owner_id=? ORDER BY favorite DESC,name,id',
-        )
+        .prepare(listOwnedSpotsSql)
         .bind(user.userId)
         .all<Spot>();
     return json(

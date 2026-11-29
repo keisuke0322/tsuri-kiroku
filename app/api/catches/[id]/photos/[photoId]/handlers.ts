@@ -2,6 +2,7 @@ import { authenticate, ownedCatch, json, apiError } from '../../../../access';
 import { getDb } from '../../../db';
 import { validId } from '../../../photos';
 import { discardPhoto, retryPhotoCleanup } from '../../../photo-storage';
+import { findCatchPhotoKeySql } from '../../../../../sql/queries';
 
 export async function DELETE(
   req: Request,
@@ -15,7 +16,7 @@ export async function DELETE(
     if (!id || !photoId) return json({ error: '写真が見つかりません。' }, 400);
     await ownedCatch(id, user.userId);
     const photo = await getDb()
-      .prepare('SELECT object_key FROM catch_photos WHERE id=? AND catch_id=?')
+      .prepare(findCatchPhotoKeySql)
       .bind(photoId, id)
       .first<{ object_key: string }>();
     if (!photo) return json({ error: '写真が見つかりません。' }, 404);

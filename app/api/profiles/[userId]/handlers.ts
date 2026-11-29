@@ -1,5 +1,6 @@
 import { authenticate, json, apiError } from '../../access';
 import { getDb } from '../../catches/db';
+import { findProfileSql } from '../../../sql/queries';
 
 export async function GET(
   req: Request,
@@ -8,12 +9,7 @@ export async function GET(
   try {
     await authenticate(req);
     const { userId } = await ctx.params;
-    const profile = await getDb()
-      .prepare(
-        'SELECT user_id AS userId,display_name AS displayName,bio FROM profiles WHERE user_id=?',
-      )
-      .bind(userId)
-      .first();
+    const profile = await getDb().prepare(findProfileSql).bind(userId).first();
     return profile
       ? json(profile)
       : json({ error: 'プロフィールが見つかりません。' }, 404);

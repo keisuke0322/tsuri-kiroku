@@ -9,6 +9,12 @@ import {
   SESSION_SECONDS,
 } from '../../../../auth';
 import { getDb } from '../../../catches/db';
+import {
+  consumeOauthTransactionSql,
+  createProfileIfMissingSql,
+  createSessionSql,
+  deleteExpiredOrReplacedSessionsSql,
+} from '../../../../sql/queries';
 
 export async function GET(req: Request) {
   const config = authConfig(),
@@ -27,9 +33,7 @@ export async function GET(req: Request) {
     const now = Math.floor(Date.now() / 1000),
       db = getDb();
     const transaction = await db
-      .prepare(
-        'DELETE FROM oauth_transactions WHERE state_hash=? AND expires_at>? RETURNING verifier,nonce',
-      )
+      .prepare(consumeOauthTransactionSql)
       .bind(await tokenHash(state), now)
       .first<{ verifier: string; nonce: string }>();
     if (
@@ -61,19 +65,13 @@ export async function GET(req: Request) {
     const oldSession = readCookie(req.headers, 'session');
     await db.batch([
       db
-        .prepare(
-          'INSERT INTO profiles(user_id,display_name,bio) VALUES (?,?,?) ON CONFLICT(user_id) DO NOTHING',
-        )
+        .prepare(createProfileIfMissingSql)
         .bind(user.userId, user.fullName, ''),
       db
-        .prepare(
-          'DELETE FROM auth_sessions WHERE expires_at<=? OR token_hash=?',
-        )
+        .prepare(deleteExpiredOrReplacedSessionsSql)
         .bind(now, await tokenHash(oldSession)),
       db
-        .prepare(
-          'INSERT INTO auth_sessions(token_hash,user_id,expires_at) VALUES (?,?,?)',
-        )
+        .prepare(createSessionSql)
         .bind(await tokenHash(session), user.userId, now + SESSION_SECONDS),
     ]);
     responseHeaders.append(

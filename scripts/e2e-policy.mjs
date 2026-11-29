@@ -1,4 +1,18 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { readSql, renderSql } from './read-sql.mjs';
+
+const findTestCatchesSql = readSql(
+  new URL('./sql/e2e/find-test-catches.sql', import.meta.url),
+);
+const deleteTestSpotsSql = readSql(
+  new URL('./sql/e2e/delete-test-spots.sql', import.meta.url),
+);
+const deleteTestGearSetsSql = readSql(
+  new URL('./sql/e2e/delete-test-gear-sets.sql', import.meta.url),
+);
+const deleteTestGearSql = readSql(
+  new URL('./sql/e2e/delete-test-gear.sql', import.meta.url),
+);
 
 export function validateTarget(config, userId, otherUserId = '') {
   if (
@@ -43,18 +57,18 @@ export function createRunMarker() {
 export function cleanupQuery(userId, marker) {
   if (!/^google:[0-9]+$/.test(userId) || !/^E2E-[a-f0-9-]{36}$/.test(marker))
     throw Error('Invalid cleanup scope.');
-  return `SELECT id FROM catches WHERE owner_id='${userId}' AND memo='${marker}'`;
+  return renderSql(findTestCatchesSql, { userId, marker });
 }
 
 export function cleanupSpotsQuery(userId, marker) {
   cleanupQuery(userId, marker); // Reuse strict owner and generated marker validation.
-  return `DELETE FROM fishing_spots WHERE owner_id='${userId}' AND name LIKE '${marker}-%'`;
+  return renderSql(deleteTestSpotsSql, { userId, marker });
 }
 
 export function cleanupGearQueries(userId, marker) {
   cleanupQuery(userId, marker);
   return [
-    `DELETE FROM gear_sets WHERE owner_id='${userId}' AND name LIKE '${marker}-%'`,
-    `DELETE FROM gear WHERE owner_id='${userId}' AND (memo='${marker}' OR name LIKE '${marker}-%')`,
+    renderSql(deleteTestGearSetsSql, { userId, marker }),
+    renderSql(deleteTestGearSql, { userId, marker }),
   ];
 }

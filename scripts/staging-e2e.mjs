@@ -8,6 +8,14 @@ import {
   cleanupSpotsQuery,
   cleanupGearQueries,
 } from './e2e-policy.mjs';
+import { readSql, renderSql } from './read-sql.mjs';
+
+const createTestSessionSql = readSql(
+  new URL('./sql/e2e/create-test-session.sql', import.meta.url),
+);
+const deleteTestSessionSql = readSql(
+  new URL('./sql/e2e/delete-test-session.sql', import.meta.url),
+);
 
 const config = JSON.parse(await readFile('wrangler.deploy.json', 'utf8'));
 const origin = validateTarget(
@@ -48,8 +56,13 @@ async function sql(statement) {
 try {
   for (const session of sessions) {
     if (process.env.GITHUB_ACTIONS) console.log(`::add-mask::${session.token}`);
-    await sql(`INSERT INTO auth_sessions (token_hash,user_id,expires_at)
-      SELECT '${session.hash}', user_id, ${session.expires} FROM profiles WHERE user_id='${session.userId}'`);
+    await sql(
+      renderSql(createTestSessionSql, {
+        hash: session.hash,
+        expires: session.expires,
+        userId: session.userId,
+      }),
+    );
     const response = await fetch(origin + '/api/profile', {
       headers: { Cookie: '__Host-tsuri_session=' + session.token },
       redirect: 'error',
@@ -137,7 +150,10 @@ try {
   for (const session of sessions) {
     try {
       await sql(
-        `DELETE FROM auth_sessions WHERE token_hash='${session.hash}' AND user_id='${session.userId}'`,
+        renderSql(deleteTestSessionSql, {
+          hash: session.hash,
+          userId: session.userId,
+        }),
       );
     } catch {
       console.error(

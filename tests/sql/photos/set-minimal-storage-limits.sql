@@ -1,0 +1,1 @@
+UPDATE photo_storage_settings SET global_limit_bytes=1,user_limit_bytes=1

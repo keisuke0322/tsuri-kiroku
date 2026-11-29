@@ -1,0 +1,10 @@
+INSERT INTO profiles(user_id,display_name) VALUES ('owner','釣り人');
+INSERT INTO catches(id,date,location,species,count,method,memo,owner_id) VALUES (1,'2026-11-08','港','アジ',2,'削除対象','残すメモ','owner');
+INSERT INTO catch_fish(catch_id,species,count,sort_order) VALUES (1,'アジ',2,0);
+INSERT INTO catch_likes(catch_id,user_id) VALUES (1,'owner');
+UPDATE photo_storage_settings SET initialized=1 WHERE id=1;
+INSERT INTO photo_storage_objects(object_key,owner_id,catch_id,byte_size,state,created_at) VALUES ('photo','owner',1,42,'reserved','2026-11-08');
+INSERT INTO catch_photos(catch_id,object_key,content_type,created_at,species) VALUES (1,'photo','image/jpeg','2026-11-08','アジ');
+UPDATE photo_storage_objects SET state='stored' WHERE object_key='photo';
+INSERT INTO gear_sets(id,owner_id,name,method,gear_json) VALUES (1,'owner','基本セット','残すセットの釣り方','[]');
+INSERT INTO catch_combinations(catch_id,set_id,set_name,method,gear_json,species_json,signature,sort_order) VALUES (1,1,'基本セット','残す組み合わせの釣り方','[]','["アジ"]','sig',0);

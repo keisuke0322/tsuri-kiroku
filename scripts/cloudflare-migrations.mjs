@@ -11,6 +11,17 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { command } from './e2e-command.mjs';
+import { readSql } from './read-sql.mjs';
+
+const findRetiredCatchColumnsSql = readSql(
+  new URL('./sql/migrations/find-retired-catch-columns.sql', import.meta.url),
+);
+const findRetiredCatchSchemaSql = readSql(
+  new URL('./sql/migrations/find-retired-catch-schema.sql', import.meta.url),
+);
+const foreignKeyCheckSql = readSql(
+  new URL('./sql/common/foreign-key-check.sql', import.meta.url),
+);
 
 export const cleanupMigration = '0009_remove_guest_public.sql';
 export const cleanupMigrations = [
@@ -86,13 +97,7 @@ export async function afterDeployment(
       throw Error('D1 schema verification failed.');
     return results.flatMap((result) => result.results);
   };
-  if (
-    (
-      await query(
-        "SELECT name FROM pragma_table_info('catches') WHERE name IN ('guest_public','method')",
-      )
-    ).length
-  ) {
+  if ((await query(findRetiredCatchColumnsSql)).length) {
     // Time Travel is D1's managed backup. Refuse the destructive migration without a recovery point.
     const { bookmark } = JSON.parse(
       await run(
@@ -114,15 +119,9 @@ export async function afterDeployment(
       quiet: true,
     },
   );
-  if (
-    (
-      await query(
-        "SELECT name FROM pragma_table_info('catches') WHERE name IN ('guest_public','method') UNION ALL SELECT name FROM sqlite_master WHERE name='idx_catches_guest_date'",
-      )
-    ).length
-  )
+  if ((await query(findRetiredCatchSchemaSql)).length)
     throw Error('Retired schema was not fully removed.');
-  if ((await query('PRAGMA foreign_key_check')).length)
+  if ((await query(foreignKeyCheckSql)).length)
     throw Error('Foreign key validation failed after cleanup.');
   console.log(
     'Verified guest and legacy method columns removed; foreign key check passed. No catches or photo objects deleted.',

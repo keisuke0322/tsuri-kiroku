@@ -1,0 +1,13 @@
+INSERT INTO profiles(user_id,display_name) VALUES ('owner','釣り人');
+INSERT INTO catches(date,location,species,count,owner_id,memo) VALUES ('2026-10-08','海岸','アジ',2,'owner','残す釣果'),('2026-10-09','港','シロギス',3,'owner','もう一つの釣果');
+INSERT INTO catch_fish(catch_id,species,count,sort_order) VALUES (1,'アジ',2,0),(2,'シロギス',3,0);
+INSERT INTO catch_likes(catch_id,user_id) VALUES (1,'owner');
+INSERT INTO fishing_spots(owner_id,name,latitude,longitude) VALUES ('owner','堤防',35,139);
+INSERT INTO catch_positions(catch_id,spot_id,latitude,longitude,source) VALUES (1,1,35,139,'saved');
+UPDATE photo_storage_settings SET initialized=1 WHERE id=1;
+INSERT INTO photo_storage_objects(object_key,owner_id,catch_id,byte_size,state,created_at) VALUES ('real-photo','owner',1,42,'reserved','2026-10-08');
+INSERT INTO catch_photos(catch_id,object_key,content_type,created_at,species) VALUES (1,'real-photo','image/jpeg','2026-10-08','アジ');
+UPDATE photo_storage_objects SET state='stored' WHERE object_key='real-photo';
+UPDATE catches SET featured_photo_id=1 WHERE id=1;
+INSERT INTO auth_sessions(token_hash,user_id,expires_at) VALUES ('session-hash','owner',9999999999);
+INSERT INTO oauth_transactions(state_hash,verifier,nonce,expires_at) VALUES ('state','verifier','nonce',9999999999);

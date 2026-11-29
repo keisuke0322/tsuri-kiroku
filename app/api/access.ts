@@ -44,29 +44,24 @@ export function apiError(error: unknown) {
 
 export type { Profile } from '../../lib/api/generated/types.gen';
 import type { Profile } from '../../lib/api/generated/types.gen';
+import {
+  createProfileIfMissingSql,
+  findCatchOwnerSql,
+  findProfileSql,
+} from '../sql/queries';
 
 export async function ensureProfile(user: AppUser): Promise<Profile> {
   const db = getDb();
   const name = Array.from(user.fullName?.trim() || '釣り人')
     .slice(0, 50)
     .join('');
-  await db
-    .prepare(
-      'INSERT INTO profiles (user_id,display_name,bio) VALUES (?,?,?) ON CONFLICT(user_id) DO NOTHING',
-    )
-    .bind(user.userId, name, '')
-    .run();
-  return (await db
-    .prepare(
-      'SELECT user_id AS userId,display_name AS displayName,bio FROM profiles WHERE user_id=?',
-    )
-    .bind(user.userId)
-    .first<Profile>())!;
+  await db.prepare(createProfileIfMissingSql).bind(user.userId, name, '').run();
+  return (await db.prepare(findProfileSql).bind(user.userId).first<Profile>())!;
 }
 
 export async function ownedCatch(id: number, userId: string) {
   const row = await getDb()
-    .prepare('SELECT owner_id FROM catches WHERE id=?')
+    .prepare(findCatchOwnerSql)
     .bind(id)
     .first<{ owner_id: string | null }>();
   if (!row) throw new ApiError(404, '記録が見つかりません。');

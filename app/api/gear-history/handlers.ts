@@ -1,19 +1,23 @@
 import { authenticate, json, apiError, ApiError } from '../access';
 import { getDb } from '../catches/db';
 import { readCombination, type CombinationRow } from '../gear/storage';
+import {
+  combinationHistoryByGearSql,
+  combinationHistoryBySetSql,
+  combinationHistoryBySignatureSql,
+  combinationHistoryBySpeciesSql,
+  searchCombinationHistorySql,
+} from '../../sql/queries';
 
 export async function GET(req: Request) {
   try {
     const user = await authenticate(req),
       q = new URL(req.url).searchParams;
-    const where = ['c.owner_id=?'],
+    const where: string[] = [],
       args: (string | number)[] = [user.userId];
     for (const [key, clause] of [
-      [
-        'gearId',
-        "EXISTS (SELECT 1 FROM json_each(cc.gear_json) g WHERE json_extract(g.value,'$.id')=?)",
-      ],
-      ['setId', 'cc.set_id=?'],
+      ['gearId', combinationHistoryByGearSql],
+      ['setId', combinationHistoryBySetSql],
     ] as const) {
       if (!q.has(key)) continue;
       const id = Number(q.get(key));
@@ -23,11 +27,7 @@ export async function GET(req: Request) {
       args.push(id);
     }
     for (const [key, clause, max] of [
-      [
-        'species',
-        'EXISTS (SELECT 1 FROM json_each(cc.species_json) s WHERE s.value=?)',
-        80,
-      ],
+      ['species', combinationHistoryBySpeciesSql, 80],
     ] as const) {
       if (!q.get(key)) continue;
       if (q.get(key)!.length > max)
@@ -39,9 +39,7 @@ export async function GET(req: Request) {
       const id = Number(q.get('combinationId'));
       if (!Number.isSafeInteger(id) || id <= 0)
         throw new ApiError(400, '組み合わせを確認してください。');
-      where.push(
-        'cc.signature=(SELECT source.signature FROM catch_combinations source JOIN catches owner ON owner.id=source.catch_id WHERE source.id=? AND owner.owner_id=?)',
-      );
+      where.push(combinationHistoryBySignatureSql);
       args.push(id, user.userId);
     }
     const offset = Number(q.get('offset') || 0);
@@ -49,7 +47,9 @@ export async function GET(req: Request) {
       throw new ApiError(400, 'ページを確認してください。');
     const rows = await getDb()
       .prepare(
-        `SELECT cc.*,c.date FROM catch_combinations cc JOIN catches c ON c.id=cc.catch_id WHERE ${where.join(' AND ')} ORDER BY c.date DESC,c.id DESC,cc.sort_order LIMIT 51 OFFSET ?`,
+        searchCombinationHistorySql.replace('{{filters}}', () =>
+          where.join('\n'),
+        ),
       )
       .bind(...args, offset)
       .all<CombinationRow>();
