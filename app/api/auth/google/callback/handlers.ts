@@ -9,10 +9,12 @@ import {
   SESSION_SECONDS,
 } from '../../../../auth';
 import { getDb } from '../../../catches/db';
-import consumeOauthTransactionSql from '../../../../sql/auth/consume-oauth-transaction.sql?raw';
-import createProfileIfMissingSql from '../../../../sql/create-profile-if-missing.sql?raw';
-import createSessionSql from '../../../../sql/auth/create-session.sql?raw';
-import deleteExpiredOrReplacedSessionsSql from '../../../../sql/auth/delete-expired-or-replaced-sessions.sql?raw';
+import {
+  consumeOauthTransactionSql,
+  createProfileIfMissingSql,
+  createSessionSql,
+  deleteExpiredOrReplacedSessionsSql,
+} from '../../../../sql/queries';
 
 export async function GET(req: Request) {
   const config = authConfig(),

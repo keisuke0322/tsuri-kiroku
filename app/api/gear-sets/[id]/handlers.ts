@@ -4,8 +4,7 @@ import { authenticate, json, apiError } from '../../access';
 import { getDb } from '../../catches/db';
 import { setInput } from '../../gear/storage';
 import { validId } from '../../catches/photos';
-import findOwnedSetIdSql from '../../../sql/gear/find-owned-set-id.sql?raw';
-import updateGearSetSql from '../../../sql/gear/update-gear-set.sql?raw';
+import { findOwnedSetIdSql, updateGearSetSql } from '../../../sql/queries';
 
 export async function PUT(
   req: Request,

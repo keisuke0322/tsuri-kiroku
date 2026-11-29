@@ -24,21 +24,6 @@ const enableForeignKeysSql = readSql(
 const seedProfilesSql = readSql(
   new URL('./sql/photos/seed-profiles.sql', import.meta.url),
 );
-const attachUploadedPhotoSql = readSql(
-  new URL('../app/sql/catches/insert-catch-photo.sql', import.meta.url),
-);
-const setUploadedFeaturedPhotoSql = readSql(
-  new URL(
-    '../app/sql/catches/set-uploaded-featured-photo.sql',
-    import.meta.url,
-  ),
-);
-const replaceDeletedFeaturedPhotoSql = readSql(
-  new URL(
-    '../app/sql/photos/replace-deleted-featured-photo.sql',
-    import.meta.url,
-  ),
-);
 const vacuumIntoSql = readSql(
   new URL('./sql/photos/vacuum-into.sql', import.meta.url),
 );
@@ -373,6 +358,11 @@ async function fixture(legacy = false, pageSize = 1) {
     return m.namespace;
   }
 
+  const {
+    insertCatchPhotoSql: attachUploadedPhotoSql,
+    setUploadedFeaturedPhotoSql,
+    replaceDeletedFeaturedPhotoSql,
+  } = await rawModule('app/sql/queries.ts');
   const storage = await module('app/api/catches/photo-storage.ts'),
     post = await module('app/api/catches/[id]/photos/handlers.ts'),
     del = await module('app/api/catches/[id]/photos/[photoId]/handlers.ts'),

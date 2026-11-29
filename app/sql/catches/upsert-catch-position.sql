@@ -1,1 +1,0 @@
-INSERT INTO catch_positions (catch_id,spot_id,latitude,longitude,source) VALUES (?,?,?,?,?) ON CONFLICT(catch_id) DO UPDATE SET spot_id=excluded.spot_id,latitude=excluded.latitude,longitude=excluded.longitude,source=excluded.source

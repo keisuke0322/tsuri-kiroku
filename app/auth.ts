@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers';
 import { headers } from 'next/headers';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { getDb } from './api/catches/db';
-import findSessionUserSql from './sql/find-session-user.sql?raw';
+import { findSessionUserSql } from './sql/queries';
 
 export type AppUser = { userId: string; fullName: string | null };
 

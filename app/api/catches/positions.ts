@@ -1,11 +1,13 @@
 import { getDb } from './db';
 import { ApiError } from '../access';
 import { parsePosition, type Position } from '../../fishing-position';
-import createSpotSql from '../../sql/spots/create-spot.sql?raw';
-import deleteCatchPositionSql from '../../sql/catches/delete-catch-position.sql?raw';
-import findMatchingSpotIdSql from '../../sql/spots/find-matching-spot-id.sql?raw';
-import findOwnedSpotIdSql from '../../sql/spots/find-owned-spot-id.sql?raw';
-import upsertCatchPositionSql from '../../sql/catches/upsert-catch-position.sql?raw';
+import {
+  createSpotSql,
+  deleteCatchPositionSql,
+  findMatchingSpotIdSql,
+  findOwnedSpotIdSql,
+  upsertCatchPositionSql,
+} from '../../sql/queries';
 
 export async function positionInput(
   body: Record<string, unknown>,

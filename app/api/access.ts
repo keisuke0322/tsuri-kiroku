@@ -44,9 +44,11 @@ export function apiError(error: unknown) {
 
 export type { Profile } from '../../lib/api/generated/types.gen';
 import type { Profile } from '../../lib/api/generated/types.gen';
-import createProfileIfMissingSql from '../sql/create-profile-if-missing.sql?raw';
-import findCatchOwnerSql from '../sql/find-catch-owner.sql?raw';
-import findProfileSql from '../sql/find-profile.sql?raw';
+import {
+  createProfileIfMissingSql,
+  findCatchOwnerSql,
+  findProfileSql,
+} from '../sql/queries';
 
 export async function ensureProfile(user: AppUser): Promise<Profile> {
   const db = getDb();

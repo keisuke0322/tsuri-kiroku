@@ -2,17 +2,19 @@ import { env } from 'cloudflare:workers';
 import { authenticate, apiError, ApiError, json } from '../access';
 import { getDb } from '../catches/db';
 import { deleteCatchPhotos } from '../catches/photo-storage';
-import countDemoCatchesSql from '../../sql/demo/count-demo-catches.sql?raw';
-import createDemoCatchSql from '../../sql/demo/create-demo-catch.sql?raw';
-import createDemoFishSql from '../../sql/demo/create-demo-fish.sql?raw';
-import createDemoLikeSql from '../../sql/demo/create-demo-like.sql?raw';
-import createDemoProfileSql from '../../sql/demo/create-demo-profile.sql?raw';
-import deleteDemoCatchLikesSql from '../../sql/demo/delete-demo-catch-likes.sql?raw';
-import deleteDemoCatchesSql from '../../sql/demo/delete-demo-catches.sql?raw';
-import deleteUnusedDemoProfileSql from '../../sql/demo/delete-unused-demo-profile.sql?raw';
-import findDataMigrationSql from '../../sql/demo/find-data-migration.sql?raw';
-import listDemoCatchIdsSql from '../../sql/demo/list-demo-catch-ids.sql?raw';
-import recordDataMigrationSql from '../../sql/demo/record-data-migration.sql?raw';
+import {
+  countDemoCatchesSql,
+  createDemoCatchSql,
+  createDemoFishSql,
+  createDemoLikeSql,
+  createDemoProfileSql,
+  deleteDemoCatchesSql,
+  deleteDemoCatchLikesSql,
+  deleteUnusedDemoProfileSql,
+  findDataMigrationSql,
+  listDemoCatchIdsSql,
+  recordDataMigrationSql,
+} from '../../sql/queries';
 
 const batchName = 'demo-catches-20260923';
 const owners = [

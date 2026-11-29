@@ -4,7 +4,7 @@ import { authenticate, json, apiError } from '../../access';
 import { getDb } from '../../catches/db';
 import { gearInput } from '../storage';
 import { validId } from '../../catches/photos';
-import updateGearSql from '../../../sql/gear/update-gear.sql?raw';
+import { updateGearSql } from '../../../sql/queries';
 
 export async function PUT(
   req: Request,

@@ -6,7 +6,7 @@ import {
   tokenHash,
 } from '../../../auth';
 import { getDb } from '../../catches/db';
-import deleteSessionSql from '../../../sql/auth/delete-session.sql?raw';
+import { deleteSessionSql } from '../../../sql/queries';
 
 export async function POST(req: Request) {
   try {

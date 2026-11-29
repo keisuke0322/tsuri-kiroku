@@ -6,9 +6,11 @@ import {
   parseVisibility,
   type LocationVisibility,
 } from '../../location-privacy';
-import findCatchCoordinatesSql from '../../sql/catches/find-catch-coordinates.sql?raw';
-import findLocationVisibilitySql from '../../sql/catches/find-location-visibility.sql?raw';
-import updateLocationVisibilitySql from '../../sql/catches/update-location-visibility.sql?raw';
+import {
+  findCatchCoordinatesSql,
+  findLocationVisibilitySql,
+  updateLocationVisibilitySql,
+} from '../../sql/queries';
 
 export function visibilityInput(
   body: Record<string, unknown>,

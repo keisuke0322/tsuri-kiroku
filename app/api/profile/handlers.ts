@@ -3,7 +3,7 @@ import { readJson } from '../../../server/input';
 import { vUpdateProfileBody } from '../../../lib/api/generated/valibot.gen';
 import { authenticate, ensureProfile, json, apiError } from '../access';
 import { getDb } from '../catches/db';
-import updateProfileSql from '../../sql/update-profile.sql?raw';
+import { updateProfileSql } from '../../sql/queries';
 
 export async function GET(req: Request) {
   try {

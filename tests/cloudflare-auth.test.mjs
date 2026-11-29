@@ -266,6 +266,16 @@ async function rawModule(path) {
   return m.namespace;
 }
 
+const { namedQueries } = await rawModule('app/sql/named-queries.ts');
+const selectFixture = `-- name: sessions\n${countSessionsSql}`;
+const readQuery = namedQueries(selectFixture);
+assert.equal(readQuery('sessions'), countSessionsSql);
+assert.throws(() => readQuery('missing'), /Missing SQL definition/);
+assert.throws(
+  () => namedQueries(`${selectFixture}\n${selectFixture}`),
+  /duplicate SQL definition/,
+);
+
 const auth = await module('app/auth.ts'),
   start = await module('app/api/auth/google/handlers.ts'),
   callback = await module('app/api/auth/google/callback/handlers.ts'),

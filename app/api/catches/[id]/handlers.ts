@@ -12,16 +12,18 @@ import { getDb, parseCatch } from '../db';
 import { validId } from '../photos';
 import { deleteCatchPhotos, retryPhotoCleanup } from '../photo-storage';
 import { authenticate, ownedCatch, json, apiError } from '../../access';
-import deleteCatchFishSql from '../../../sql/catches/delete-catch-fish.sql?raw';
-import deleteCatchLikesSql from '../../../sql/catches/delete-catch-likes.sql?raw';
-import deleteCatchPhotosSql from '../../../sql/catches/delete-catch-photos.sql?raw';
-import deleteCatchSql from '../../../sql/catches/delete-catch.sql?raw';
-import findFeaturedPhotoIdSql from '../../../sql/catches/find-featured-photo-id.sql?raw';
-import insertCatchFishSql from '../../../sql/catches/insert-catch-fish.sql?raw';
-import listCatchCombinationsSql from '../../../sql/catches/list-catch-combinations.sql?raw';
-import listCatchPhotosSql from '../../../sql/catches/list-catch-photos.sql?raw';
-import updateCatchSql from '../../../sql/catches/update-catch.sql?raw';
-import updatePhotoSpeciesSql from '../../../sql/catches/update-photo-species.sql?raw';
+import {
+  deleteCatchFishSql,
+  deleteCatchLikesSql,
+  deleteCatchPhotosSql,
+  deleteCatchSql,
+  findFeaturedPhotoIdSql,
+  insertCatchFishSql,
+  listCatchCombinationsSql,
+  listCatchPhotosSql,
+  updateCatchSql,
+  updatePhotoSpeciesSql,
+} from '../../../sql/queries';
 
 export async function PUT(
   req: Request,

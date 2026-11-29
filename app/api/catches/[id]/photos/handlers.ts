@@ -16,10 +16,12 @@ import {
   discardPhoto,
   retryPhotoCleanup,
 } from '../../photo-storage';
-import findCatchFishIdSql from '../../../../sql/catches/find-catch-fish-id.sql?raw';
-import insertCatchPhotoSql from '../../../../sql/catches/insert-catch-photo.sql?raw';
-import markUploadStoredSql from '../../../../sql/photos/mark-upload-stored.sql?raw';
-import setUploadedFeaturedPhotoSql from '../../../../sql/catches/set-uploaded-featured-photo.sql?raw';
+import {
+  findCatchFishIdSql,
+  insertCatchPhotoSql,
+  markUploadStoredSql,
+  setUploadedFeaturedPhotoSql,
+} from '../../../../sql/queries';
 
 export async function POST(
   req: Request,

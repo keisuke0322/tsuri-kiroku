@@ -1,7 +1,7 @@
 import { authenticate, json, apiError, privateHeaders } from '../../access';
 import { getDb } from '../../catches/db';
 import { getBucket, validId } from '../../catches/photos';
-import findPhotoForServingSql from '../../../sql/catches/find-photo-for-serving.sql?raw';
+import { findPhotoForServingSql } from '../../../sql/queries';
 
 export async function GET(
   req: Request,

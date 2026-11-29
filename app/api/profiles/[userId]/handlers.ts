@@ -1,6 +1,6 @@
 import { authenticate, json, apiError } from '../../access';
 import { getDb } from '../../catches/db';
-import findProfileSql from '../../../sql/find-profile.sql?raw';
+import { findProfileSql } from '../../../sql/queries';
 
 export async function GET(
   req: Request,

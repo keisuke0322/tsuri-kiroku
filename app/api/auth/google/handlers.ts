@@ -7,8 +7,10 @@ import {
   pkceChallenge,
 } from '../../../auth';
 import { getDb } from '../../catches/db';
-import createOauthTransactionSql from '../../../sql/auth/create-oauth-transaction.sql?raw';
-import deleteExpiredOauthTransactionsSql from '../../../sql/auth/delete-expired-oauth-transactions.sql?raw';
+import {
+  createOauthTransactionSql,
+  deleteExpiredOauthTransactionsSql,
+} from '../../../sql/queries';
 
 export async function GET(req: Request) {
   try {

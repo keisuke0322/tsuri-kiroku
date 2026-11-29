@@ -2,25 +2,27 @@ import { env } from 'cloudflare:workers';
 import { ApiError } from '../access';
 import { getDb } from './db';
 import { getBucket } from './photos';
-import deleteDeletingObjectSql from '../../sql/photos/delete-deleting-object.sql?raw';
-import deletePhotoByKeySql from '../../sql/photos/delete-photo-by-key.sql?raw';
-import finishInventorySql from '../../sql/photos/finish-inventory.sql?raw';
-import hasUnseenInventoryObjectSql from '../../sql/photos/has-unseen-inventory-object.sql?raw';
-import inventoryObjectValuesSql from '../../sql/photos/inventory-object-values.sql?raw';
-import listCatchObjectKeysSql from '../../sql/photos/list-catch-object-keys.sql?raw';
-import listPendingDeletionKeysSql from '../../sql/photos/list-pending-deletion-keys.sql?raw';
-import listUnseenInventoryKeysSql from '../../sql/photos/list-unseen-inventory-keys.sql?raw';
-import markCatchPhotosDeletingSql from '../../sql/photos/mark-catch-photos-deleting.sql?raw';
-import markObjectDeletingSql from '../../sql/photos/mark-object-deleting.sql?raw';
-import readInventoryStatusSql from '../../sql/photos/read-inventory-status.sql?raw';
-import readOwnerUsedBytesSql from '../../sql/photos/read-owner-used-bytes.sql?raw';
-import readStorageSettingsSql from '../../sql/photos/read-storage-settings.sql?raw';
-import replaceDeletedFeaturedPhotoSql from '../../sql/photos/replace-deleted-featured-photo.sql?raw';
-import reserveUploadSql from '../../sql/photos/reserve-upload.sql?raw';
-import updateInventoryCursorSql from '../../sql/photos/update-inventory-cursor.sql?raw';
-import updateInventoryObjectSql from '../../sql/photos/update-inventory-object.sql?raw';
-import updateStorageLimitsSql from '../../sql/photos/update-storage-limits.sql?raw';
-import upsertInventoryObjectsSql from '../../sql/photos/upsert-inventory-objects.sql?raw';
+import {
+  deleteDeletingObjectSql,
+  deletePhotoByKeySql,
+  finishInventorySql,
+  hasUnseenInventoryObjectSql,
+  inventoryObjectValuesSql,
+  listCatchObjectKeysSql,
+  listPendingDeletionKeysSql,
+  listUnseenInventoryKeysSql,
+  markCatchPhotosDeletingSql,
+  markObjectDeletingSql,
+  readInventoryStatusSql,
+  readOwnerUsedBytesSql,
+  readStorageSettingsSql,
+  replaceDeletedFeaturedPhotoSql,
+  reserveUploadSql,
+  updateInventoryCursorSql,
+  updateInventoryObjectSql,
+  updateStorageLimitsSql,
+  upsertInventoryObjectsSql,
+} from '../../sql/queries';
 
 type Settings = {
   initialized: number;

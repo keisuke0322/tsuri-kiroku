@@ -4,7 +4,7 @@ import { authenticate, ensureProfile, json, apiError } from '../access';
 import { getDb } from '../catches/db';
 import { gearInput, ownGear } from './storage';
 import { gearLimits } from '../../gear';
-import createGearSql from '../../sql/gear/create-gear.sql?raw';
+import { createGearSql } from '../../sql/queries';
 
 export async function GET(req: Request) {
   try {

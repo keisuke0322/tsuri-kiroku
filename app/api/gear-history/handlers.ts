@@ -1,11 +1,13 @@
 import { authenticate, json, apiError, ApiError } from '../access';
 import { getDb } from '../catches/db';
 import { readCombination, type CombinationRow } from '../gear/storage';
-import combinationHistoryByGearSql from '../../sql/gear/combination-history-by-gear.sql?raw';
-import combinationHistoryBySetSql from '../../sql/gear/combination-history-by-set.sql?raw';
-import combinationHistoryBySignatureSql from '../../sql/gear/combination-history-by-signature.sql?raw';
-import combinationHistoryBySpeciesSql from '../../sql/gear/combination-history-by-species.sql?raw';
-import searchCombinationHistorySql from '../../sql/gear/search-combination-history.sql?raw';
+import {
+  combinationHistoryByGearSql,
+  combinationHistoryBySetSql,
+  combinationHistoryBySignatureSql,
+  combinationHistoryBySpeciesSql,
+  searchCombinationHistorySql,
+} from '../../sql/queries';
 
 export async function GET(req: Request) {
   try {

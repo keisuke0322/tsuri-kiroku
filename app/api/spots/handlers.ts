@@ -1,7 +1,7 @@
 import type { Spot } from '../../../lib/api/generated/types.gen';
 import { getDb } from '../catches/db';
 import { authenticate, json, apiError } from '../access';
-import listOwnedSpotsSql from '../../sql/spots/list-owned-spots.sql?raw';
+import { listOwnedSpotsSql } from '../../sql/queries';
 
 export async function GET(req: Request) {
   try {

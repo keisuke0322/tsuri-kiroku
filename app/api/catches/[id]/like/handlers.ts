@@ -1,10 +1,12 @@
 import { authenticate, ensureProfile, json, apiError } from '../../../access';
 import { getDb } from '../../db';
 import { validId } from '../../photos';
-import deleteUserCatchLikeSql from '../../../../sql/catches/delete-user-catch-like.sql?raw';
-import findOwnedCatchIdSql from '../../../../sql/catches/find-owned-catch-id.sql?raw';
-import getCatchLikeStatusSql from '../../../../sql/catches/get-catch-like-status.sql?raw';
-import insertCatchLikeSql from '../../../../sql/catches/insert-catch-like.sql?raw';
+import {
+  deleteUserCatchLikeSql,
+  findOwnedCatchIdSql,
+  getCatchLikeStatusSql,
+  insertCatchLikeSql,
+} from '../../../../sql/queries';
 
 async function change(
   req: Request,

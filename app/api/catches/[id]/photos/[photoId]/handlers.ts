@@ -2,7 +2,7 @@ import { authenticate, ownedCatch, json, apiError } from '../../../../access';
 import { getDb } from '../../../db';
 import { validId } from '../../../photos';
 import { discardPhoto, retryPhotoCleanup } from '../../../photo-storage';
-import findCatchPhotoKeySql from '../../../../../sql/catches/find-catch-photo-key.sql?raw';
+import { findCatchPhotoKeySql } from '../../../../../sql/queries';
 
 export async function DELETE(
   req: Request,

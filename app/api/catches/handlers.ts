@@ -19,13 +19,15 @@ import {
   ApiError,
 } from '../access';
 import { initializePhotoStorage } from './photo-storage';
-import insertCatchFishSql from '../../sql/catches/insert-catch-fish.sql?raw';
-import insertCatchSql from '../../sql/catches/insert-catch.sql?raw';
-import listAllCatchCombinationsSql from '../../sql/catches/list-all-catch-combinations.sql?raw';
-import listAllCatchFishSql from '../../sql/catches/list-all-catch-fish.sql?raw';
-import listAllCatchPhotosSql from '../../sql/catches/list-all-catch-photos.sql?raw';
-import listCatchesWithLikesSql from '../../sql/catches/list-catches-with-likes.sql?raw';
-import listVisibleCatchPositionsSql from '../../sql/catches/list-visible-catch-positions.sql?raw';
+import {
+  insertCatchFishSql,
+  insertCatchSql,
+  listAllCatchCombinationsSql,
+  listAllCatchFishSql,
+  listAllCatchPhotosSql,
+  listCatchesWithLikesSql,
+  listVisibleCatchPositionsSql,
+} from '../../sql/queries';
 
 type CatchRow = Omit<
   Catch,

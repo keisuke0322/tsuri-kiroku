@@ -3,8 +3,7 @@ import { vUpdateSpotBody } from '../../../../lib/api/generated/valibot.gen';
 import { getDb } from '../../catches/db';
 import { authenticate, json, apiError, ApiError } from '../../access';
 import { parsePosition } from '../../../fishing-position';
-import findOwnedSpotIdSql from '../../../sql/spots/find-owned-spot-id.sql?raw';
-import updateSpotSql from '../../../sql/spots/update-spot.sql?raw';
+import { findOwnedSpotIdSql, updateSpotSql } from '../../../sql/queries';
 
 export async function PUT(
   req: Request,

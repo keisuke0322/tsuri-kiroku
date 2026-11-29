@@ -10,14 +10,16 @@ import {
   type GearSnapshot,
   type Combination,
 } from '../../gear';
-import combinationValuesSql from '../../sql/gear/combination-values.sql?raw';
-import deleteCatchCombinationsSql from '../../sql/gear/delete-catch-combinations.sql?raw';
-import findOwnedGearIdsSql from '../../sql/gear/find-owned-gear-ids.sql?raw';
-import insertCatchCombinationsSql from '../../sql/gear/insert-catch-combinations.sql?raw';
-import listOwnedGearIdsSql from '../../sql/gear/list-owned-gear-ids.sql?raw';
-import listOwnedGearSetsSql from '../../sql/gear/list-owned-gear-sets.sql?raw';
-import listOwnedGearSql from '../../sql/gear/list-owned-gear.sql?raw';
-import listOwnedSetIdsSql from '../../sql/gear/list-owned-set-ids.sql?raw';
+import {
+  combinationValuesSql,
+  deleteCatchCombinationsSql,
+  findOwnedGearIdsSql,
+  insertCatchCombinationsSql,
+  listOwnedGearIdsSql,
+  listOwnedGearSetsSql,
+  listOwnedGearSql,
+  listOwnedSetIdsSql,
+} from '../../sql/queries';
 
 function object(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value))
