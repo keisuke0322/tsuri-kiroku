@@ -14,6 +14,14 @@
       "url": "https://github.com/keisuke0322/tsuri-kiroku/actions/runs/47600403222/attempts/1",
       "cloudflareVersionId": "e9e38cef-a454-4763-83e6-83e97de38203",
       "at": "2026-12-06T03:05:34.935Z"
+    },
+    "approval": {
+      "actor": "keisuke0322",
+      "at": "2026-12-06T03:06:23Z",
+      "eventId": 38361236683,
+      "runId": "47600403222",
+      "head": "154b761308b073cda5fb62425bfd9072ccbb53aa",
+      "base": "410ff4faab6a855e5480da913510dda006573145"
     }
   },
   "deferrals": {
