@@ -4,10 +4,17 @@
     "head": "154b761308b073cda5fb62425bfd9072ccbb53aa",
     "base": "410ff4faab6a855e5480da913510dda006573145",
     "controller": "410ff4faab6a855e5480da913510dda006573145",
-    "phase": "validating",
+    "phase": "verified",
     "actor": "keisuke0322",
     "runId": "47600403222",
-    "at": "2026-12-06T02:54:25.546Z"
+    "at": "2026-12-06T02:54:25.546Z",
+    "validation": {
+      "runId": "47600403222",
+      "deploymentId": "14d16b73-a60c-404b-8310-229d9301c4be",
+      "url": "https://github.com/keisuke0322/tsuri-kiroku/actions/runs/47600403222/attempts/1",
+      "cloudflareVersionId": "e9e38cef-a454-4763-83e6-83e97de38203",
+      "at": "2026-12-06T03:05:34.935Z"
+    }
   },
   "deferrals": {
     "53": {
