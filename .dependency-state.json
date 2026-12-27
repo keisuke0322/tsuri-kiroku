@@ -1,21 +1,5 @@
 {
-  "lease": {
-    "pr": 169,
-    "head": "742922f158d07bc5f4ab59c8c422e469ccfca56a",
-    "base": "7420d47c925c4d34b1ec0dd7a6f588c8309be579",
-    "controller": "7420d47c925c4d34b1ec0dd7a6f588c8309be579",
-    "phase": "restoring",
-    "actor": "keisuke0322",
-    "runId": "52067583879",
-    "at": "2026-12-27T06:17:19.555Z",
-    "validation": {
-      "runId": "52067583879",
-      "deploymentId": "96771749-839b-4d6e-aa1a-aa01fb8c69aa",
-      "url": "https://github.com/keisuke0322/tsuri-kiroku/actions/runs/52067583879/attempts/1",
-      "cloudflareVersionId": "356d99bf-e6e9-41dd-86c6-4d3ff15786eb",
-      "at": "2026-12-27T06:26:08.007Z"
-    }
-  },
+  "lease": null,
   "deferrals": {
     "53": {
       "reason": "依存更新ルート（Issue #51）の初回導入を先に本番公開するため、一時保留する。公開・有効化の完了後に各更新を検証し、保留を解除して対応する。",
@@ -193,11 +177,11 @@
   },
   "schema": 1,
   "lastRestoration": {
-    "sha": "9c7d904640564e34b82f22210f608babc996d331",
-    "runId": "52064481137",
+    "sha": "cfaafa9b6faedb9e360f78e2ed6a1ab498cc6b53",
+    "runId": "52126451471",
     "runAttempt": "1",
-    "controller": "7420d47c925c4d34b1ec0dd7a6f588c8309be579",
-    "verifiedAt": "2026-12-27T05:54:41.348Z"
+    "controller": "ed882bc0b4b25e08269cf5931a9f605556d36c5d",
+    "verifiedAt": "2026-12-27T15:08:55.966Z"
   },
   "lastDevelopmentValidation": {
     "environment": "staging",
