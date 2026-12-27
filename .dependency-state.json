@@ -1,5 +1,14 @@
 {
-  "lease": null,
+  "lease": {
+    "pr": 167,
+    "head": "52305eb391426bbca3e90602a23e87b7d9d894af",
+    "base": "836d39a977cd31fd3ce52d55ab1f9ace92cc147a",
+    "controller": "836d39a977cd31fd3ce52d55ab1f9ace92cc147a",
+    "phase": "validating",
+    "actor": "keisuke0322",
+    "runId": "52039695789",
+    "at": "2026-12-27T01:45:33.529Z"
+  },
   "deferrals": {
     "53": {
       "reason": "依存更新ルート（Issue #51）の初回導入を先に本番公開するため、一時保留する。公開・有効化の完了後に各更新を検証し、保留を解除して対応する。",
