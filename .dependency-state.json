@@ -4,7 +4,7 @@
     "head": "d2b276f92ac1da1b788ba8ab16eec45078998b50",
     "base": "fbd762d72c255c7e4ffd12c2899912f5ded2549a",
     "controller": "fbd762d72c255c7e4ffd12c2899912f5ded2549a",
-    "phase": "validating",
+    "phase": "reserved",
     "actor": "keisuke0322",
     "runId": "52045710688",
     "at": "2026-12-27T02:42:13.025Z"
@@ -177,7 +177,7 @@
     },
     "168": {
       "actor": "keisuke0322",
-      "at": "2026-12-27T02:40:44.366Z"
+      "at": "2026-12-27T03:02:05.430Z"
     }
   },
   "schema": 1,
