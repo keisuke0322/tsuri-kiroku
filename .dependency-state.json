@@ -4,10 +4,10 @@
     "head": "52305eb391426bbca3e90602a23e87b7d9d894af",
     "base": "836d39a977cd31fd3ce52d55ab1f9ace92cc147a",
     "controller": "836d39a977cd31fd3ce52d55ab1f9ace92cc147a",
-    "phase": "reserved",
+    "phase": "validating",
     "actor": "keisuke0322",
-    "runId": "52039695789",
-    "at": "2026-12-27T01:45:33.529Z"
+    "runId": "52040677812",
+    "at": "2026-12-27T01:53:10.416Z"
   },
   "deferrals": {
     "53": {
